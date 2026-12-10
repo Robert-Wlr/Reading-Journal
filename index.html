@@ -43,6 +43,7 @@ h1{margin:0;font-weight:450;font-size:34px;line-height:1.06}
 h2{margin:0;font-weight:450;font-size:25px;line-height:1.15}
 .card{background:var(--card);border-radius:30px;box-shadow:var(--shadow);padding:20px}
 .stack{display:flex;flex-direction:column;gap:18px}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--sand);position:relative;flex-shrink:0;transition:background .2s}.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .2s}.sw.on{background:var(--sage)}.sw.on i{transform:translateX(18px)}
 .car{display:flex;align-items:flex-start;gap:20px;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;scroll-snap-type:x mandatory;margin:-12px -20px -34px;padding:12px 20px 34px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .car::-webkit-scrollbar{display:none}
 .car>.card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
@@ -312,7 +313,14 @@ const clock = ms => { const s = Math.floor(ms/1000), h = Math.floor(s/3600), m =
 const book = id => S.books.find(b => b.id === id);
 const sessOf = id => S.sessions.filter(s => s.bookId === id);
 const runOf = b => sessOf(b.id).filter(s => (s.run || 0) === (b.run || 0));
-const curPage = b => Math.max(b.startPage || 0, ...runOf(b).map(s => s.to));
+// Vorwort mit römischen Seiten: intern zählen i–xv als 1–15, Seite 1 des Haupttexts als 16
+const fr = b => (b && +b.front) || 0;
+const totP = b => b.pages ? +b.pages + fr(b) : 0;
+const roman = n => { let r = '', v = [[1000,'m'],[900,'cm'],[500,'d'],[400,'cd'],[100,'c'],[90,'xc'],[50,'l'],[40,'xl'],[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']]; for (const [k, l] of v) while (n >= k){ r += l; n -= k; } return r; };
+const unroman = t => { const m = { i:1, v:5, x:10, l:50, c:100, d:500, m:1000 }; let n = 0; t = t.toLowerCase(); for (let i = 0; i < t.length; i++){ const a = m[t[i]], c = m[t[i+1]] || 0; n += a < c ? -a : a; } return n; };
+const pl = (b, n) => { const f = fr(b); return !f || n <= 0 ? String(Math.max(0, n)) : n <= f ? roman(n) : String(n - f); };
+const parsePg = (b, t) => { t = String(t).trim(); const f = fr(b); if (f && /^[ivxlc]+$/i.test(t)) return Math.min(f, unroman(t)); const n = parseInt(t); if (isNaN(n)) return NaN; return f && n > 0 ? f + n : n; };
+const curPage = b => Math.max(fr(b) ? 0 : (b.startPage || 0), ...runOf(b).map(s => s.to));
 const pages = s => Math.max(0, s.to - s.from);
 function pace(bookId){
   const calc = list => { const m = list.filter(s => !s.est && s.min >= 5 && pages(s) > 0); const p = m.reduce((a,s)=>a+pages(s),0), t = m.reduce((a,s)=>a+s.min,0); return { n:m.length, pace: t ? p/t*60 : 0 }; };
@@ -462,7 +470,7 @@ function home(){
     const rb = readingBooks(), n = rb.length;
     const cards = rb.map((b, idx) => {
     const dots = n > 1 ? `<div class="cdots" aria-hidden="true">${rb.map((_, k) => `<i class="${k===idx?'on':''}"></i>`).join('')}</div>` : '';
-    const cp = curPage(b), p = pace(b.id), rest = b.pages ? Math.max(0, b.pages - cp) / p.pace * 60 : 0;
+    const cp = curPage(b), p = pace(b.id), rest = b.pages ? Math.max(0, totP(b) - cp) / p.pace * 60 : 0;
     const timerOn = S.timer && S.timer.bookId === b.id;
     return `<div class="card stack rel" data-cur="${b.id}">${dots}
       <button class="row" data-act="book" data-id="${b.id}" style="gap:18px;border:none;background:none;padding:0;text-align:left">
@@ -470,11 +478,11 @@ function home(){
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;${n>1?'padding-right:34px':''}">
           <div class="d" style="font-size:24px;line-height:1.1;font-weight:500">${esc(b.title)}</div>
           <div class="it mu">${esc(b.author||'')}</div>
-          ${b.pages ? `<div class="d mu" style="margin-top:10px;font-size:15px">${cp>=b.pages?'ausgelesen':'noch etwa'}</div><div class="d" style="font-size:26px;color:var(--ac);line-height:1">${cp>=b.pages?'Fertig!':fmtHours(rest)}</div>` : ''}
+          ${b.pages ? `<div class="d mu" style="margin-top:10px;font-size:15px">${cp>=totP(b)?'ausgelesen':'noch etwa'}</div><div class="d" style="font-size:26px;color:var(--ac);line-height:1">${cp>=totP(b)?'Fertig!':fmtHours(rest)}</div>` : ''}
         </div>
       </button>
-      ${b.pages ? `<div class="stack" style="gap:6px"><div class="bar"><i style="width:${Math.min(100,cp/b.pages*100)}%"></i></div>
-      <div class="row mu" style="justify-content:space-between;font-size:14px"><span>${Math.min(100, Math.floor(cp / b.pages * 100))}% (S. ${cp} von ${b.pages})</span><span>${Math.round(p.pace)} Seiten/Std.${p.src!=='book'?'*':''}</span></div></div>` : `<div class="mu" style="font-size:14px">Seite ${cp} · Seitenzahl fehlt – <button class="link" data-act="edit" data-id="${b.id}" style="min-height:0;padding:0">ergänzen</button></div>`}
+      ${b.pages ? `<div class="stack" style="gap:6px"><div class="bar"><i style="width:${Math.min(100,cp/totP(b)*100)}%"></i></div>
+      <div class="row mu" style="justify-content:space-between;font-size:14px"><span>${Math.min(100, Math.floor(cp / totP(b) * 100))}% (${fr(b) && cp > 0 && cp <= fr(b) ? `Vorwort S. ${pl(b,cp)} von ${roman(fr(b))}` : `S. ${pl(b,cp)} von ${b.pages}`})</span><span>${Math.round(p.pace)} Seiten/Std.${p.src!=='book'?'*':''}</span></div></div>` : `<div class="mu" style="font-size:14px">Seite ${cp} · Seitenzahl fehlt – <button class="link" data-act="edit" data-id="${b.id}" style="min-height:0;padding:0">ergänzen</button></div>`}
       <div class="row" style="gap:10px">
         ${timerOn ? `<button class="pill ac grow" data-act="openTimer">${ic('clock',20)} Timer läuft · <span data-live>${clock(liveMs())}</span></button>`
                   : `<button class="pill grow" data-act="start" data-id="${b.id}">${ic('play',20)} Weiterlesen</button>`}
@@ -555,7 +563,7 @@ function groupBooks(g){
 }
 function bookRow(b, g){
   const cp = curPage(b);
-  return `<button class="bookrow" data-act="book" data-id="${b.id}">${coverHTML(b, 50, 74)}<span style="flex:1;min-width:0"><span class="d" style="font-size:18px;display:block">${esc(b.title)}</span><span class="it mu" style="font-size:15px">${esc(b.author||'')}</span>${g==='done' && b.rating ? `<span style="display:block;margin-top:4px">${starsHTML(b.rating, 16)}</span>` : ''}${b.pages && g==='reading' ? `<span class="bar" style="display:block;margin-top:8px;height:6px"><i style="width:${Math.min(100,cp/b.pages*100)}%"></i></span>`:''}</span></button>`;
+  return `<button class="bookrow" data-act="book" data-id="${b.id}">${coverHTML(b, 50, 74)}<span style="flex:1;min-width:0"><span class="d" style="font-size:18px;display:block">${esc(b.title)}</span><span class="it mu" style="font-size:15px">${esc(b.author||'')}</span>${g==='done' && b.rating ? `<span style="display:block;margin-top:4px">${starsHTML(b.rating, 16)}</span>` : ''}${b.pages && g==='reading' ? `<span class="bar" style="display:block;margin-top:8px;height:6px"><i style="width:${Math.min(100,cp/totP(b)*100)}%"></i></span>`:''}</span></button>`;
 }
 function stackRow(rest, g, all){
   const n = rest.length, pile = rest.slice(0, 4);
@@ -650,7 +658,7 @@ function dayCard(tot){
     const dayName = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][weekdayOf(u.sel)];
     detail = `<div style="border-top:1px solid var(--ln);margin-top:16px;padding-top:12px">
       <div class="row" style="justify-content:space-between;align-items:baseline"><span class="d" style="font-size:17px">${dayName}, ${dd}. ${MON[mm-1]}</span>${by.size > 1 ? `<span class="label">${fmtMin(ss.reduce((a, x) => a + x.min, 0))} insgesamt</span>` : ''}</div>
-      ${ss.sort((a, c) => new Date(a.date) - new Date(c.date)).map(x => { const b = book(x.bookId), e = x.est === true; return `<button class="row" data-act="editSess" data-id="${x.id}" aria-label="Sitzung bearbeiten" style="gap:12px;padding:8px 0;width:100%;border:none;background:none;text-align:left;color:inherit;font:inherit">${b ? coverHTML(b, 30, 44) : ''}<span style="flex:1;min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b?.title || 'Gelöschtes Buch')}</span><span class="label">S. ${x.from}–${x.to} · ${x.est === 'pages' ? '≈ ' : ''}${pages(x)} Seiten</span></span><span class="d" style="font-size:18px;${e ? 'font-style:italic;color:var(--mu)' : ''}">${e ? '≈ ' : ''}${fmtMin(x.min)}</span><span class="mu" style="display:inline-flex;transform:scaleX(-1);opacity:.5">${ic('back',16)}</span></button>`; }).join('')}
+      ${ss.sort((a, c) => new Date(a.date) - new Date(c.date)).map(x => { const b = book(x.bookId), e = x.est === true; return `<button class="row" data-act="editSess" data-id="${x.id}" aria-label="Sitzung bearbeiten" style="gap:12px;padding:8px 0;width:100%;border:none;background:none;text-align:left;color:inherit;font:inherit">${b ? coverHTML(b, 30, 44) : ''}<span style="flex:1;min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b?.title || 'Gelöschtes Buch')}</span><span class="label">S. ${pl(b,x.from)}–${pl(b,x.to)} · ${x.est === 'pages' ? '≈ ' : ''}${pages(x)} Seiten</span></span><span class="d" style="font-size:18px;${e ? 'font-style:italic;color:var(--mu)' : ''}">${e ? '≈ ' : ''}${fmtMin(x.min)}</span><span class="mu" style="display:inline-flex;transform:scaleX(-1);opacity:.5">${ic('back',16)}</span></button>`; }).join('')}
     </div>`;
   }
   return `<div class="card rel">
@@ -677,6 +685,17 @@ function quotes(){
 }
 
 /* ---------------- sheets ---------------- */
+const zoneOf = b => { const f = fr(b); return f && sheet.to <= f && (sheet.from ?? curPage(b)) < f ? 'front' : 'main'; };
+const toVal = b => { const f = fr(b); return !f ? sheet.to : zoneOf(b) === 'front' ? sheet.to : Math.max(0, sheet.to - f); };
+function syncToIn(){
+  const b = book(sheet.id), from = sheet.from ?? curPage(b), i = $('#toIn'); if (!i) return;
+  i.value = toVal(b); i.dataset.zone = zoneOf(b);
+  document.querySelectorAll('[data-act="zone"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === zoneOf(b)));
+  const n = Math.max(0, sheet.to - from), lb = $('#pgLbl'); if (lb) lb.textContent = zoneOf(b) === 'front' ? `Seite ${pl(b, sheet.to)} · ` : '';
+  const np = $('#nPages'); if (np) np.textContent = n;
+  const em = $('#estMin'); if (em) em.textContent = fmtMin(n / pace(b.id).pace * 60);
+  const dn = $('#doneIn'); if (dn && b.pages) dn.checked = sheet.to >= totP(b);
+}
 const SHEETS = {
   log(){
     const b = book(sheet.id); const from = sheet.from ?? curPage(b);
@@ -684,7 +703,7 @@ const SHEETS = {
     const n = Math.max(0, sheet.to - from), p = pace(b.id), est = n / p.pace * 60;
     const fromTimer = sheet.min != null && !sheet.manual;
     if (sheet.byTime){
-      const tmin = fromTimer ? sheet.min : (sheet.tmin ?? 30), np = Math.max(1, Math.round(tmin * p.pace / 60)), tp = b.pages ? Math.min(b.pages, from + np) : from + np;
+      const tmin = fromTimer ? sheet.min : (sheet.tmin ?? 30), np = Math.max(1, Math.round(tmin * p.pace / 60)), tp = b.pages ? Math.min(totP(b), from + np) : from + np;
       return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lgT">
       <div class="grab"></div>
       <div class="stack" style="align-items:center;gap:16px">
@@ -698,8 +717,8 @@ const SHEETS = {
         </div>`}
         <div style="align-self:stretch;border-radius:28px;background:var(--soft);padding:16px 20px;text-align:center">
           <div class="label">Im gedruckten Buch weiter ab etwa</div>
-          <div class="d" style="font-size:40px;line-height:1.1;color:var(--ac)">Seite <span id="tTo">${tp}</span></div>
-          <div class="mu" style="font-size:15px">≈ <span id="tN">${tp - from}</span> Seiten ab Seite ${from} · ${Math.round(p.pace)} S./h</div>
+          <div class="d" style="font-size:40px;line-height:1.1;color:var(--ac)">Seite <span id="tTo">${pl(b,tp)}</span></div>
+          <div class="mu" style="font-size:15px">≈ <span id="tN">${tp - from}</span> Seiten ab Seite ${pl(b,from)} · ${Math.round(p.pace)} S./h</div>
         </div>
         <div class="label" style="text-align:center;margin-top:-6px">Geschätzte Seiten zählen für Fortschritt und Serie, nicht für dein Tempo.</div>
         <label class="field" style="align-self:stretch"><span class="label">Tag</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}"></label>
@@ -715,10 +734,11 @@ const SHEETS = {
         <h2 class="d" id="lgT" style="text-align:center">${fromTimer ? 'Bis wohin bist du gekommen?' : 'Wie weit bist du gekommen?'}</h2>
         <div class="row" style="gap:18px">
           <button class="rb" data-act="step" data-d="-1" aria-label="Eine Seite weniger">${ic('minus',24)}</button>
-          <label><span class="sr">Bis Seite</span><input class="bignum" id="toIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${sheet.to}" data-min="${from}" data-endcursor ${sheet.manual ? '' : 'data-autofocus'}></label>
+          <label><span class="sr">Bis Seite</span><input class="bignum" id="toIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${toVal(b)}" data-zone="${zoneOf(b)}" data-endcursor ${sheet.manual ? '' : 'data-autofocus'}></label>
           <button class="rb" data-act="step" data-d="1" aria-label="Eine Seite mehr">${ic('plus',24)}</button>
         </div>
-        <div class="it mu" style="margin-top:-8px">ab Seite ${from} · <span id="nPages">${n}</span> Seiten</div>
+        ${fr(b) && from < fr(b) ? `<div class="seg" role="group" aria-label="Seitenbereich" style="margin-top:-6px"><button data-act="zone" data-v="front" aria-pressed="${zoneOf(b)==='front'}" style="white-space:nowrap;padding:0 16px">Vorwort i–${roman(fr(b))}</button><button data-act="zone" data-v="main" aria-pressed="${zoneOf(b)==='main'}" style="white-space:nowrap;padding:0 16px">Haupttext</button></div>` : ''}
+        <div class="it mu" style="margin-top:-8px"><span id="pgLbl" class="d" style="color:var(--ac);font-style:normal">${zoneOf(b)==='front' ? `Seite ${pl(b, sheet.to)} · ` : ''}</span>ab Seite ${pl(b,from)} · <span id="nPages">${n}</span> Seiten</div>
         ${fromTimer ? `<div class="row" style="gap:12px;padding:14px 22px;border-radius:28px;background:var(--soft)"><span style="color:var(--sage)">${ic('clock',22)}</span><span class="d" style="font-size:22px">${fmtMin(sheet.min)} gemessen</span></div>`
         : sheet.manual ? `<div class="row" style="gap:10px;padding:8px 10px 8px 22px;border-radius:28px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--sage)"><span style="color:var(--sage)">${ic('clock',22)}</span>
              <label class="row" style="gap:6px"><span class="sr">Gelesene Minuten</span><input id="minIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${sheet.manMin ?? Math.round(est)}" data-endcursor data-autofocus style="width:${Math.max(2, String(sheet.manMin ?? Math.round(est)).length)}ch;min-width:2.2ch;border:none;background:transparent;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:22px;color:var(--ink);padding:0;text-align:right;outline:none"><span class="d" style="font-size:22px">min</span></label>
@@ -729,7 +749,7 @@ const SHEETS = {
            <div class="label" style="text-align:center;margin-top:-8px">${Math.round(p.pace)} Seiten/h · ${paceTxt(p)}</div>
            <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`}
         <label class="field" style="align-self:stretch"><span class="label">Tag</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}"></label>
-        ${b.pages ? `<label class="row" style="align-self:stretch;gap:10px;min-height:44px"><input type="checkbox" id="doneIn" style="width:22px;height:22px;accent-color:var(--ac)" ${sheet.to >= b.pages ? 'checked' : ''}> <span>Buch ausgelesen</span></label>` : ''}
+        ${b.pages ? `<label class="row" style="align-self:stretch;gap:10px;min-height:44px"><input type="checkbox" id="doneIn" style="width:22px;height:22px;accent-color:var(--ac)" ${sheet.to >= totP(b) ? 'checked' : ''}> <span>Buch ausgelesen</span></label>` : ''}
         <button class="pill" data-act="saveLog" style="align-self:stretch;height:60px">${ic('check',20)} Eintragen</button>
         ${sheet.timer ? `<button class="link" data-act="resumeTimer" style="align-self:center;display:inline-flex;gap:6px;align-items:center">${ic('play',16)} Doch weiterlesen – Timer fortsetzen</button>` : ''}
         ${fromTimer ? `<div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center"><button class="link" data-act="byTime" data-v="1">Seite unbekannt? Schätzen lassen</button><span class="mu">·</span><button class="link" data-act="discardTimer">verwerfen</button></div>` : ''}
@@ -747,8 +767,8 @@ const SHEETS = {
       </div>
       <div class="rel it mu" style="margin-top:16vh;font-size:17px">${t.running ? 'du liest seit' : 'pausiert bei'}</div>
       <div class="rel d" style="font-size:92px;font-weight:350;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums" data-live>${clock(ms)}</div>
-      <div class="rel chip" style="margin-top:24px;height:44px;padding:0 18px"><span style="color:var(--sage)">${ic('book',18)}</span><span>gerade etwa bei <span class="d" style="color:var(--ac);font-size:18px" data-estpage>Seite ${estPage}</span></span></div>
-      <div class="rel label" style="margin-top:10px">gestartet bei Seite ${t.from}</div>
+      <div class="rel chip" style="margin-top:24px;height:44px;padding:0 18px"><span style="color:var(--sage)">${ic('book',18)}</span><span>gerade etwa bei <span class="d" style="color:var(--ac);font-size:18px" data-estpage>Seite ${pl(b, estPage)}</span></span></div>
+      <div class="rel label" style="margin-top:10px">gestartet bei Seite ${pl(b, t.from)}</div>
       <button class="rb rel" style="margin-top:34px;width:96px;height:96px;background:var(--ink);color:var(--onInk);box-shadow:var(--shadow)" data-act="pause" aria-label="${t.running?'Pausieren':'Fortsetzen'}">${ic(t.running?'pause':'play',38)}</button>
       <div class="rel label" style="margin-top:10px">${t.running ? 'Pause' : 'Weiterlesen'}</div>
       <div style="flex:1;min-height:40px"></div>
@@ -801,6 +821,8 @@ const SHEETS = {
       <div class="card stack rel" style="gap:8px;padding:14px">
         ${fld('title','Titel',d.title)}${fld('author','Autor·in',d.author)}
         <div class="row" style="gap:8px;align-items:stretch">${fld('pages','Seiten',d.pages,'number',true)}${fld('startPage','Start bei Seite',d.startPage||0,'number')}</div>
+        <button class="row" data-act="special" aria-expanded="${spOn(d)}" style="gap:10px;min-height:44px;border:none;background:none;padding:0;color:inherit;font:inherit;text-align:left"><span class="sw ${spOn(d)?'on':''}" aria-hidden="true"><i></i></span><span style="flex:1">Besondere Seitenzählung</span></button>
+        ${spOn(d) ? `${fld('front','Vorwort mit römischen Seiten (Anzahl)',d.front||'','number')}<div class="label" style="margin-top:-2px">z. B. 15 für i–xv. Du trägst dann ab Seite i ein, danach geht es nahtlos mit Seite 1 weiter. Fortschritt und Lesezeit zählen das Vorwort mit.</div>` : ''}
         <div class="row" style="gap:8px;align-items:stretch">${fld('publisher','Verlag',d.publisher)}${fld('year','Jahr',d.year)}</div>
         ${fld('isbn','ISBN',d.isbn)}
       </div>
@@ -822,7 +844,7 @@ const SHEETS = {
       </div>
       <div class="row rel" style="gap:18px">${coverHTML(b, 100, 148, -3)}<div><div class="d" style="font-size:26px;line-height:1.1">${esc(b.title)}</div><div class="it mu">${esc(b.author||'')}</div>${b.status === 'done' ? `<div style="margin-top:8px">${starsHTML(b.rating || 0, 26, 'rateBook')}</div>` : ''}${b.status === 'abandoned' ? `<div class="label" style="margin-top:6px">abgebrochen</div>` : ''}${b.run && b.status !== 'done' ? `<div class="label" style="margin-top:6px">${b.run + 1}. Lesedurchgang</div>` : ''}${(b.reads || []).length && b.status === 'done' ? `<div class="label" style="margin-top:6px">${b.reads.length + 1}× gelesen</div>` : ''}<div class="label" style="margin-top:8px">${[b.publisher,b.year].filter(Boolean).map(esc).join(' · ')}</div></div></div>
       <div class="rel" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        ${[[`${cp}${b.pages?'/'+b.pages:''}`,'Seite'],[p.src==='book'?Math.round(p.pace):'–','Seiten/h'],[fmtMin(totMin),'gelesen']].map(([v,l]) => `<div class="card" style="padding:14px;text-align:center"><div class="d" style="font-size:20px">${v}</div><div class="label">${l}</div></div>`).join('')}
+        ${[[`${pl(b,cp)}${b.pages && !(fr(b) && cp <= fr(b)) ? '/'+b.pages : ''}`, fr(b) && cp > 0 && cp <= fr(b) ? 'Seite (Vorwort)' : 'Seite'],[p.src==='book'?Math.round(p.pace):'–','Seiten/h'],[fmtMin(totMin),'gelesen']].map(([v,l]) => `<div class="card" style="padding:14px;text-align:center"><div class="d" style="font-size:20px">${v}</div><div class="label">${l}</div></div>`).join('')}
       </div>
       ${b.status === 'done' || b.status === 'abandoned' ? `<div class="stack rel" style="gap:6px">
         <button class="pill" data-act="reread" data-id="${b.id}">${ic('book',20)} ${sheet.confirmReread ? 'Wirklich neu starten? Nochmal tippen' : 'Nochmal lesen'}</button>
@@ -862,7 +884,8 @@ const SHEETS = {
       <div class="stack" style="gap:12px">
         <h2 class="d" id="esT">Sitzung bearbeiten</h2>
         <div class="label">${esc(b?.title||'')}</div>
-        <div class="row" style="gap:8px">${fld('from','Von Seite',s.from,'number')}${fld('to','Bis Seite',s.to,'number')}</div>
+        <div class="row" style="gap:8px">${fld('from','Von Seite',pl(b,s.from),fr(b)?'text':'number')}${fld('to','Bis Seite',pl(b,s.to),fr(b)?'text':'number')}</div>
+        ${fr(b) ? `<div class="label" style="margin-top:-4px">Vorwort-Seiten römisch eintragen (z. B. ix), Haupttext normal.</div>` : ''}
         <div class="row" style="gap:8px">${fld('min','Minuten',Math.round(s.min),'number')}${fld('date','Tag',dkey(s.date),'date')}</div>
         <label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="f_est" ${s.est?'checked':''} style="width:22px;height:22px;accent-color:var(--ac)"> geschätzt (zählt nicht zum Tempo)</label>
         <button class="pill" data-act="saveSess">${ic('check',20)} Speichern</button>
@@ -1199,7 +1222,7 @@ function saveByTime(){
   const b = book(sheet.id), from = sheet.from ?? curPage(b), p = pace(b.id);
   const min = sheet.min != null && !sheet.manual ? sheet.min : parseFloat($('#tminIn').value);
   if (!(min > 0)) return toast('Bitte die Minuten eintragen.');
-  let to = from + Math.max(1, Math.round(min * p.pace / 60)); if (b.pages) to = Math.min(b.pages, to);
+  let to = from + Math.max(1, Math.round(min * p.pace / 60)); if (b.pages) to = Math.min(totP(b), to);
   const wasMet = streak().todayMet;
   const dateK = $('#dateIn').value || today();
   const date = dateK === today() ? new Date().toISOString() : new Date(dateK + 'T20:00:00').toISOString();
@@ -1715,7 +1738,8 @@ $('#ocrIn').addEventListener('change', async e => {
 });
 
 /* ---------------- actions ---------------- */
-function readDraft(){ if (!sheet || sheet.type !== 'edit') return; const d = sheet.draft; ['title','author','pages','startPage','publisher','year','isbn'].forEach(k => { const el = $('#f_' + k); if (el) d[k] = el.value.trim(); }); }
+const spOn = d => sheet.special ?? (+d.front > 0);
+function readDraft(){ if (!sheet || sheet.type !== 'edit') return; const d = sheet.draft; ['title','author','pages','startPage','front','publisher','year','isbn'].forEach(k => { const el = $('#f_' + k); if (el) d[k] = el.value.trim(); }); }
 function startTimer(id){
   if (soundOf(S.settings.sound) !== 'none' && AMB.type === 'none') ambPlay(soundOf(S.settings.sound));
   if (S.timer && S.timer.bookId !== id){ toast('Es läuft schon ein Timer.'); open('timer'); return; }
@@ -1739,8 +1763,10 @@ const ACT = {
     readDraft(); const d = sheet.draft;
     if (!d.title) return toast('Bitte einen Titel eingeben.');
     if (!sheet.isNew && book(d.id) && book(d.id).cover !== d.cover) d.coverData = '';
-    const clean = { ...d, pages: parseInt(d.pages) || '', startPage: parseInt(d.startPage) || 0, isbn: normIsbn(d.isbn) || d.isbn };
+    const clean = { ...d, pages: parseInt(d.pages) || '', startPage: parseInt(d.startPage) || 0, front: spOn(d) ? Math.max(0, parseInt(d.front) || 0) : 0, isbn: normIsbn(d.isbn) || d.isbn };
     const prev = sheet.isNew ? null : book(d.id);
+    // Vorwort nachträglich geändert: bisherige Einträge verschieben, damit die Buchseiten gleich bleiben
+    if (prev){ const dl = clean.front - fr(prev); if (dl) S.sessions.forEach(x => { if (x.bookId !== prev.id) return; x.from = Math.max(0, x.from + dl); x.to = Math.max(0, x.to + dl); }); }
     if (clean.status === 'done' && (!prev || prev.status !== 'done')) clean.finished = new Date().toISOString();
     if (clean.status !== 'done') clean.finished = '';
     if (sheet.isNew){ clean.id = uid(); clean.added = new Date().toISOString(); S.books.push(clean); }
@@ -1782,13 +1808,15 @@ const ACT = {
   sound: el => { const v = el.dataset.v; S.settings.sound = v; save(); if (S.timer && S.timer.running || v === 'none') ambPlay(v); sheet.soundMenu = false; renderLayer(); },
   byTime: el => { sheet.byTime = el.dataset.v === '1'; sheet._focused = false; renderLayer(); },
   tstep: el => { const i = $('#tminIn'); i.value = Math.max(1, (parseInt(i.value) || 0) + +el.dataset.d); i.dispatchEvent(new Event('input', { bubbles:true })); },
-  step: el => { const i = $('#toIn'); i.value = Math.max(+i.dataset.min || 0, (parseInt(i.value) || 0) + +el.dataset.d); i.dispatchEvent(new Event('input', { bubbles:true })); },
-  manual: el => { const m = $('#minIn'); if (m) sheet.manMin = m.value; else if (el.dataset.v === '1') sheet.manMin = undefined; sheet._focused = false; sheet.to = +$('#toIn').value; sheet.date = $('#dateIn').value; sheet.manual = el.dataset.v === '1'; renderLayer(); },
+  special: () => { readDraft(); const d = sheet.draft; sheet.special = !spOn(d); if (sheet.special && !(+d.front > 0)) d.front = ''; renderLayer(); },
+  step: el => { const b = book(sheet.id), from = sheet.from ?? curPage(b); sheet.to = Math.max(from, (sheet.to || 0) + +el.dataset.d); if (b.pages) sheet.to = Math.min(totP(b), sheet.to); syncToIn(); },
+  zone: el => { const b = book(sheet.id), f = fr(b), from = sheet.from ?? curPage(b); sheet.to = el.dataset.v === 'front' ? Math.max(from, Math.min(f, sheet.to)) : Math.max(sheet.to, f + 1); syncToIn(); },
+  manual: el => { const m = $('#minIn'); if (m) sheet.manMin = m.value; else if (el.dataset.v === '1') sheet.manMin = undefined; sheet._focused = false; sheet.date = $('#dateIn').value; sheet.manual = el.dataset.v === '1'; renderLayer(); },
   saveLog: () => {
     if (sheet.byTime) return saveByTime();
-    const b = book(sheet.id), from = sheet.from ?? curPage(b), to = parseInt($('#toIn').value);
-    if (isNaN(to) || to <= from) return toast(`Bitte eine Seite nach ${from} eingeben.`);
-    if (b.pages && to > b.pages) return toast(`Das Buch hat ${b.pages} Seiten – Tippfehler? Sonst die Seitenzahl im Buch anpassen.`);
+    const b = book(sheet.id), from = sheet.from ?? curPage(b), to = $('#toIn').value === '' ? NaN : sheet.to;
+    if (isNaN(to) || to <= from) return toast(`Bitte eine Seite nach ${pl(b, from)} eingeben.`);
+    if (b.pages && to > totP(b)) return toast(`Das Buch hat ${b.pages} Seiten – Tippfehler? Sonst die Seitenzahl im Buch anpassen.`);
     let min, est = false;
     if (sheet.timer) min = sheet.min;
     else if (sheet.manual){ min = parseFloat($('#minIn').value); if (!(min > 0)) return toast('Bitte die Minuten eintragen.'); }
@@ -1803,7 +1831,7 @@ const ACT = {
     if (bookDone) finishSplash(b); else celebrate({ pages: to - from, min, est, wasMet, bookDone, title: b.title, bookId: b.id });
   },
   editSess: el => open('editSess', { id:el.dataset.id }),
-  saveSess: () => { const s = S.sessions.find(x => x.id === sheet.id); const f = +$('#f_from').value, t = +$('#f_to').value, m = +$('#f_min').value, d = $('#f_date').value; if (!(t > f) || !(m > 0)) return toast('Bitte Seiten und Minuten prüfen.'); Object.assign(s, { from:f, to:t, min:m, est:$('#f_est').checked ? (s.est || true) : false }); if (d && d !== dkey(s.date)) s.date = new Date(d + 'T20:00:00').toISOString(); save(); close(); toast('Gespeichert.'); },
+  saveSess: () => { const s = S.sessions.find(x => x.id === sheet.id), sb = book(s.bookId); const f = sb ? parsePg(sb, $('#f_from').value) : +$('#f_from').value, t = sb ? parsePg(sb, $('#f_to').value) : +$('#f_to').value, m = +$('#f_min').value, d = $('#f_date').value; if (!(t > f) || !(m > 0)) return toast('Bitte Seiten und Minuten prüfen.'); Object.assign(s, { from:f, to:t, min:m, est:$('#f_est').checked ? (s.est || true) : false }); if (d && d !== dkey(s.date)) s.date = new Date(d + 'T20:00:00').toISOString(); save(); close(); toast('Gespeichert.'); },
   delSess: () => { if (!sheet.confirmDel){ sheet.confirmDel = true; return renderLayer(); } S.sessions = S.sessions.filter(s => s.id !== sheet.id); save(); close(); toast('Sitzung gelöscht.'); },
   goal: () => open('goal'),
   goalType: el => { const g = S.settings; if (g.goalType === el.dataset.v) return; g.goalType = el.dataset.v; g.goal = g.goalType === 'min' ? 30 : 20; save(); renderLayer(); },
@@ -1839,14 +1867,17 @@ document.addEventListener('input', e => {
   if (e.target.id === 'minIn'){ sheet.manMin = e.target.value; e.target.style.width = Math.max(2, e.target.value.length) + 'ch'; }
   if (e.target.id === 'tminIn' && sheet?.type === 'log'){
     const b = book(sheet.id), from = sheet.from ?? curPage(b), m = Math.max(0, +e.target.value || 0); sheet.tmin = m;
-    let to = from + Math.max(1, Math.round(m * pace(b.id).pace / 60)); if (b.pages) to = Math.min(b.pages, to);
-    const a = $('#tTo'), n = $('#tN'); if (a) a.textContent = to; if (n) n.textContent = to - from;
+    let to = from + Math.max(1, Math.round(m * pace(b.id).pace / 60)); if (b.pages) to = Math.min(totP(b), to);
+    const a = $('#tTo'), n = $('#tN'); if (a) a.textContent = pl(b, to); if (n) n.textContent = to - from;
   }
   if (e.target.id === 'toIn' && sheet?.type === 'log'){
-    const b = book(sheet.id), from = sheet.from ?? curPage(b), to = +e.target.value || from, n = Math.max(0, to - from);
-    sheet.to = to; const np = $('#nPages'); if (np) np.textContent = n;
+    const b = book(sheet.id), f = fr(b), from = sheet.from ?? curPage(b), v = +e.target.value || 0;
+    let to = !f ? v : e.target.dataset.zone === 'front' ? Math.min(f, v) : (v ? f + v : f);
+    if (!e.target.value) to = from;
+    sheet.to = to; const n = Math.max(0, to - from), np = $('#nPages'); if (np) np.textContent = n;
+    const lb = $('#pgLbl'); if (lb) lb.textContent = e.target.dataset.zone === 'front' ? `Seite ${pl(b, to)} · ` : '';
     const em = $('#estMin'); if (em) em.textContent = fmtMin(n / pace(b.id).pace * 60);
-    const dn = $('#doneIn'); if (dn && b.pages) dn.checked = to >= b.pages;
+    const dn = $('#doneIn'); if (dn && b.pages) dn.checked = to >= totP(b);
   }
   if (e.target.dataset.act === 'csz'){ sheet.c.size = +e.target.value; fitCard(); rememberCard(); }
   if (e.target.dataset.act === 'cw'){ const F = fontMeta(sheet.c.font); sheet.c.w = clampW(F, +e.target.value); const p = $('#cardText'); if (p) p.style.fontWeight = sheet.c.w; const l = $('#wLabel'); if (l) l.textContent = wName(sheet.c.w); fitCard(); rememberCard(); }
@@ -1864,7 +1895,7 @@ setInterval(() => {
   if (!S.timer) return;
   const ms = liveMs();
   document.querySelectorAll('[data-live]').forEach(el => el.textContent = clock(ms));
-  const ep = $('[data-estpage]'); if (ep){ const p = pace(S.timer.bookId); ep.textContent = 'Seite ' + Math.round(S.timer.from + ms/3.6e6*p.pace); }
+  const ep = $('[data-estpage]'); if (ep){ const p = pace(S.timer.bookId); ep.textContent = 'Seite ' + pl(book(S.timer.bookId), Math.round(S.timer.from + ms/3.6e6*p.pace)); }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!sheet) render(); } });
 
