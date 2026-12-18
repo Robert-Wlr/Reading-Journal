@@ -367,7 +367,7 @@ mq.addEventListener?.('change', applyTheme); applyTheme();
 /* ---------------- UI infra ---------------- */
 let view = 'home';
 let sheet = null; // {type,...}
-function toast(msg){ const d = document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent = msg; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
+function toast(msg, ms = 2600){ const d = document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent = msg; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
 function coverHTML(b, w, h, tilt = 0){
   const fs = Math.max(10, Math.round(w/8));
   const has = !!(b && b.cover);
@@ -1222,7 +1222,7 @@ function gInit(){
   gClientFor = id;
   gClient = google.accounts.oauth2.initTokenClient({ client_id:id, scope:DRIVE_SCOPE,
     callback: r => { const p = gPending; gPending = null; if (r.error){ p?.rej(new Error(r.error)); return; } gTok = r.access_token; gExp = Date.now() + ((+r.expires_in || 3600) - 120) * 1000; p?.res(gTok); },
-    error_callback: e => { const p = gPending; gPending = null; p?.rej(new Error(e?.type || 'popup')); } });
+    error_callback: e => { const p = gPending; gPending = null; p?.rej(new Error(e?.type || 'popup_failed_to_open')); } });
   return gClient;
 }
 // Muss direkt aus einem Tipp heraus aufgerufen werden, damit das Google-Fenster aufgehen darf
@@ -1239,7 +1239,7 @@ async function gApi(url, opt = {}){
 async function driveFind(){
   const q = encodeURIComponent(`name='${DRIVE_FILE}'`);
   const r = await gApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime,size)&orderBy=modifiedTime desc`);
-  if (!r.ok) throw new Error('list'); return ((await r.json()).files || [])[0] || null;
+  if (!r.ok) throw new Error('drive:' + r.status + ':' + (await r.text()).slice(0, 300)); return ((await r.json()).files || [])[0] || null;
 }
 async function driveUpload(){
   const d = S.settings.drive = S.settings.drive || {}, now = new Date().toISOString();
@@ -1256,10 +1256,23 @@ async function driveUpload(){
     const r = await gApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method:'POST', headers:{ 'Content-Type':'multipart/related; boundary=' + bd }, body:mp });
     if (!r.ok) throw new Error('upload'); id = (await r.json()).id;
   }
-  d.fileId = id; d.err = ''; save();
+  d.fileId = id; d.err = ''; d.detail = ''; save();
   if (sheet?.type === 'settings') renderLayer(); render();
 }
+function gErrText(e){
+  const m = String(e?.message || e || '');
+  if (/popup_failed_to_open/.test(m)) return 'Das Google-Fenster wurde blockiert. Öffne die App einmal im Browser (nicht als installierte App) oder erlaube Pop-ups.';
+  if (/popup_closed/.test(m)) return 'Das Google-Fenster wurde geschlossen, bevor die Anmeldung fertig war.';
+  if (/access_denied/.test(m)) return 'Google hat den Zugriff verweigert – ist deine Gmail-Adresse unter „Zielgruppe → Testnutzer“ eingetragen?';
+  if (/invalid_client|unauthorized_client|origin/.test(m)) return 'Google kennt diese Client-ID für robert-wlr.github.io nicht – Client-ID und „Autorisierte JavaScript-Quellen“ prüfen.';
+  if (/drive:403/.test(m) && /not been used|disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m)) return 'Anmeldung ok, aber die Google Drive API ist im Projekt nicht aktiviert (APIs & Dienste → Bibliothek → Google Drive API → Aktivieren).';
+  if (/drive:403/.test(m) && /scope|insufficient/i.test(m)) return 'Anmeldung ok, aber der Drive-Zugriff wurde nicht erlaubt – beim Verbinden das Häkchen für Google Drive setzen.';
+  if (/drive:(\d+)/.test(m)) return 'Drive antwortet mit Fehler ' + m.match(/drive:(\d+)/)[1] + '.';
+  if (/gsi/.test(m)) return 'Die Google-Anmeldung konnte nicht geladen werden (Internet?).';
+  return 'Fehler: ' + m.slice(0, 120);
+}
 function driveFail(e){
+  const dd = S.settings.drive = S.settings.drive || {}; dd.detail = gErrText(e);
   const d = S.settings.drive || {}; d.err = e?.message === 'auth' || /popup|denied|access/.test(e?.message || '') ? 'Anmeldung nötig' : navigator.onLine === false ? 'offline' : 'fehlgeschlagen'; save();
   if (sheet?.type === 'settings') renderLayer();
 }
@@ -1280,11 +1293,11 @@ function driveConnect(){
   const inp = $('#gIdIn'); if (inp){ const v = inp.value.trim(); if (!/\.apps\.googleusercontent\.com$/.test(v)) return toast('Bitte die Client-ID aus der Google Cloud Console einfügen (endet auf .apps.googleusercontent.com).'); if (v !== S.settings.gClientId){ S.settings.gClientId = v; gTok = null; } const d = S.settings.drive || {}; d.editId = false; S.settings.drive = d; save(); }
   if (!window.google?.accounts?.oauth2){ toast('Einen Moment …'); loadGsi().then(() => { renderLayer(); toast('Bereit – bitte nochmal auf „Verbinden“ tippen.'); }).catch(() => toast('Google ist gerade nicht erreichbar.')); return; }
   gToken(true).then(async () => {
-    const d = S.settings.drive = S.settings.drive || {}; d.on = true; d.err = ''; save();
+    const d = S.settings.drive = S.settings.drive || {}; d.on = true; d.err = ''; d.detail = ''; save();
     const f = await driveFind();
     if (f){ d.fileId = f.id; save(); if (sheet?.type === 'settings'){ sheet.driveFound = f; renderLayer(); } toast('Verbunden – in Drive liegt schon eine Sicherung.'); }
     else { await driveUpload(); toast('Verbunden – erste Sicherung liegt in Drive.'); }
-  }).catch(e => { driveFail(e); toast('Anmeldung bei Google hat nicht geklappt.'); });
+  }).catch(e => { driveFail(e); toast('Verbinden hat nicht geklappt: ' + gErrText(e), 9000); if (sheet?.type === 'settings') renderLayer(); });
 }
 function driveRestore(){
   gToken(false).then(async () => {
@@ -1303,9 +1316,10 @@ function driveBlock(){
   if (!d.on || !g.gClientId || d.editId){
     return `<div>${head}<div class="card" style="padding:14px;box-shadow:none;background:var(--soft)">
       <label class="field" style="background:var(--card)"><span class="label">Client-ID (einmalig aus der Google Cloud Console)</span><input id="gIdIn" type="text" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="${esc(g.gClientId || '')}" style="font-size:14px"></label>
-      <button class="pill sm" data-act="driveConnect" style="margin-top:10px;width:100%">${ic('cloud',18)} Mit Google Drive verbinden</button></div></div>`;
+      <button class="pill sm" data-act="driveConnect" style="margin-top:10px;width:100%">${ic('cloud',18)} Mit Google Drive verbinden</button>
+      ${d.detail ? `<div class="label" style="margin:10px 4px 0;color:var(--ac)">${esc(d.detail)}</div>` : ''}</div></div>`;
   }
-  const st = d.err === 'offline' ? 'Offline – wird beim nächsten Eintrag nachgeholt' : d.err === 'Anmeldung nötig' ? 'Anmeldung abgelaufen – tippe auf „Jetzt sichern“' : d.err === 'fehlgeschlagen' ? 'Letzter Versuch fehlgeschlagen' : '';
+  const st = d.err && d.detail && d.err !== 'offline' ? d.detail : d.err === 'offline' ? 'Offline – wird beim nächsten Eintrag nachgeholt' : d.err === 'Anmeldung nötig' ? 'Anmeldung abgelaufen – tippe auf „Jetzt sichern“' : d.err === 'fehlgeschlagen' ? 'Letzter Versuch fehlgeschlagen' : '';
   return `<div>${head}<div class="card" style="padding:14px;box-shadow:none;background:var(--soft)">
     <div class="row" style="gap:10px;align-items:flex-start"><span style="color:var(--sage)">${ic('cloud',22)}</span><span style="flex:1"><span class="d" style="font-size:17px;display:block">Verbunden</span><span class="label">${when ? 'Zuletzt gesichert: ' + when : 'Noch nicht gesichert'}${st ? ' · ' + st : ''}</span></span></div>
     ${sheet.driveFound ? `<div class="label" style="margin:10px 2px 6px">In Drive liegt schon eine Sicherung vom ${new Date(sheet.driveFound.modifiedTime).toLocaleString('de-DE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}. Was möchtest du?</div>
