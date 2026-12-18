@@ -169,6 +169,7 @@ input[type=range]{accent-color:var(--ac)}
 <input type="file" id="fileIn" accept="image/*" hidden>
 <input type="file" id="ocrIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="importIn" accept=".json,application/json,text/plain" hidden>
+<script>window.__nativeOpen = window.open.bind(window);</script>
 <script>
 'use strict';
 /* =========================================================
@@ -429,7 +430,8 @@ function renderLayer(){
   if (sheet.type === 'add' && sheet.mode === 'scan') startScanner(); else stopScanner();
   if (sheet.type === 'card') { fitCard(); document.fonts && document.fonts.ready.then(fitCard); }
 }
-function open(type, data = {}){ sheet = { type, ...data }; renderLayer(); }
+// window.open bleibt für Google-Anmeldefenster & Co. nutzbar (unser open() überschreibt sonst das native)
+function open(type, data = {}){ if (typeof data === 'string' || /^(https?:|about:|blob:)/.test(String(type))) return window.__nativeOpen ? window.__nativeOpen.apply(window, arguments) : null; sheet = { type, ...data }; renderLayer(); }
 function close(){ sheet = sheet && sheet.back && typeof sheet.back === 'object' && !(sheet.back.type === 'timer' && !S.timer) ? sheet.back : null; renderLayer(); render(); }
 
 /* ---------------- views ---------------- */
