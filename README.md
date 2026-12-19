@@ -1,6 +1,6 @@
 # Reading Journal
 
-**A calm, paper-warm reading tracker.** Time your sessions or log pages and let your personal pace fill in the rest. Build a gentle daily streak, scan books by ISBN, design quote cards in beautiful fonts and read to soft fire, drizzle or white noise. No account, no ads – your data stays on your device.
+**A calm, paper-warm reading tracker.** Time your sessions or log pages and let your personal pace fill in the rest. Build a gentle daily streak, scan books by ISBN, design quote cards in beautiful fonts and read to rain, a crackling fire, birdsong, a ticking clock or brown noise. No account, no ads – your data stays on your device.
 
 ![Reading Journal](social-preview.jpg)
 
@@ -22,13 +22,17 @@
 - **Ratings & year in review**
   - rate finished books with half stars
   - share your reading year as an image (story or square)
-- **Focus sounds** – campfire, drizzle and warm white noise, generated live
+- **Focus sounds** – rain, campfire, birds, clock and brown noise as seamless loops (cached for offline use)
 - **Night mode and statistics**
 - **Automatic cloud backup** – connect Dropbox or Google Drive and every entry is saved there; export/import as a file still works
 
 | | | | |
 |---|---|---|---|
 | ![](shot-heute.jpg) | ![](shot-timer.jpg) | ![](shot-fertig.jpg) | ![](shot-rueckblick.jpg) |
+
+## Sounds
+
+The focus sounds in `sounds/` are free-to-use recordings, loudness-matched and looped seamlessly in the app.
 
 ## Install
 

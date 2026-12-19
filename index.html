@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
 <style>
-:root{
+:root{--mu2:#5C5246;
   --bg:#F3ECE0;--card:#FBF7F0;--ink:#2A231C;--mu:#6B6053;--ac:#A7442A;--sage:#6F7D5C;--sand:#E8DCC8;--ln:#E2D6C3;
   --blob:#E8D3BE;--soft:#EEF0E6;--onInk:#FBF7F0;--shadow:0 10px 30px rgba(84,60,30,.10),0 2px 6px rgba(84,60,30,.06);
   --scrim:rgba(42,35,28,.32);
@@ -24,7 +24,7 @@
   --safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px);
 }
 [data-theme=dark]{
-  --bg:#1A1612;--card:#25201A;--ink:#EFE6D8;--mu:#AB9D89;--ac:#E08A66;--sage:#A3B48B;--sand:#363029;--ln:#3A332A;
+  --bg:#1A1612;--card:#25201A;--ink:#EFE6D8;--mu:#AB9D89;--mu2:#BCAE98;--ac:#E08A66;--sage:#A3B48B;--sand:#363029;--ln:#3A332A;
   --blob:#2C251E;--soft:#2A2E24;--onInk:#1A1612;--shadow:0 10px 30px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25);
   --scrim:rgba(0,0,0,.55);
 }
@@ -44,6 +44,10 @@ h2{margin:0;font-weight:450;font-size:25px;line-height:1.15}
 .card{background:var(--card);border-radius:30px;box-shadow:var(--shadow);padding:20px}
 .stack{display:flex;flex-direction:column;gap:18px}
 .sw{width:44px;height:26px;border-radius:13px;background:var(--sand);position:relative;flex-shrink:0;transition:background .2s}.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .2s}.sw.on{background:var(--sage)}.sw.on i{transform:translateX(18px)}
+.datechip{position:relative;align-self:center;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--sand);font-size:17px;color:var(--ink)}
+.datechip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.qchips{display:flex;gap:8px;overflow-x:auto;margin:-4px -20px 0;padding:4px 20px 6px;scrollbar-width:none}.qchips::-webkit-scrollbar{display:none}.qchips .pill{height:40px;font-size:15px;white-space:nowrap;flex:none;padding:0 16px}
+.sgh{font-size:20px;margin:2px 0 -6px 4px}
 .car{display:flex;align-items:flex-start;gap:20px;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;scroll-snap-type:x mandatory;margin:-12px -20px -34px;padding:12px 20px 34px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .car::-webkit-scrollbar{display:none}
 .car>.card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
@@ -65,7 +69,7 @@ h2{margin:0;font-weight:450;font-size:25px;line-height:1.15}
 .bar{height:10px;border-radius:5px;background:var(--sand);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:5px;background:var(--sage)}
 .bar.ac>i{background:var(--ac)}
-.label{font-size:14px;font-style:italic;color:var(--mu)}
+.label{font-size:15px;font-style:italic;color:var(--mu2)}
 .field{display:flex;flex-direction:column;gap:3px;padding:10px 18px;border-radius:22px;background:var(--bg)}
 .field input,.field select,.field textarea{border:none;background:transparent;padding:0;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:18px;outline:none;width:100%;color:var(--ink)}
 .field textarea{font-family:var(--B);font-size:17px;resize:none;min-height:90px}
@@ -78,10 +82,10 @@ h2{margin:0;font-weight:450;font-size:25px;line-height:1.15}
 input[type=range]:disabled{opacity:.35}
 /* nav */
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + 16px);width:min(488px,calc(100% - 32px));height:64px;border-radius:32px;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;padding:0 8px;z-index:20}
-nav.tabs button{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;border-radius:24px;border:none;background:transparent;color:var(--mu)}
-nav.tabs button[aria-current=page]{background:var(--ink);color:var(--onInk);padding:0 16px}
-nav.tabs button span{display:none;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:15px}
-nav.tabs button[aria-current=page] span{display:inline}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:0 6px;border-radius:26px;border:none;background:transparent;color:var(--mu)}
+nav.tabs button svg{display:block;flex:none}
+nav.tabs button[aria-current=page]{background:var(--ink);color:var(--onInk)}
+nav.tabs button span{display:block;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:12.5px;line-height:1}
 /* cover */
 .cover{flex-shrink:0;border-radius:6px 12px 12px 6px;overflow:hidden;position:relative;box-shadow:0 12px 24px rgba(42,35,28,.22);background:#3E5A48;color:#F3ECE0}
 .cover img{width:100%;height:100%;object-fit:cover;display:block}
@@ -186,17 +190,20 @@ const ICONS = {
   play:'<path d="M8 5l11 7-11 7z"/>', pause:'<path d="M9 5v14M15 5v14"/>', plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>',
   book:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
   home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', chart:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
-  quote:'<path d="M9 7H6a1 1 0 0 0-1 1v4h4v4l-2 2M19 7h-3a1 1 0 0 0-1 1v4h4v4l-2 2"/>',
+  quote:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9.5c-1 .3-1.5 1-1.5 2M13.5 9.5c-1 .3-1.5 1-1.5 2"/>',
   flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.5 1 2.5 2 3 0-3-.5-5.5.5-8z"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', share:'<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7"/>', back:'<path d="M15 6l-6 6 6 6"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
   image:'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>',
   gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>',
   scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', pencil:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
   moon:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   sound:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  bird:'<path d="M16 7h.01"/><path d="M3.5 18H10a7 7 0 0 0 7-7V8.5L19.5 7 17 5.5A3.5 3.5 0 0 0 10.5 7.5L3.5 18z"/><path d="M10 18v3M13 17.5V21"/>',
+  clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>',
   mute:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   rain:'<path d="M7 15a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.4A3.3 3.3 0 0 1 17 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
   fire:'<path d="M12 21a6 6 0 0 0 6-6c0-4-3.5-6-4-10-2 1.5-3 3.5-3 6-1-.5-1.5-1.5-1.8-2.5C7.700 10 6 12 6 15a6 6 0 0 0 6 6z"/>',
@@ -307,7 +314,7 @@ function dayLabel(iso){
   if (Date.now() - d < 6*DAY) return ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][d.getDay()];
   return d.toLocaleDateString('de-DE', { day:'numeric', month:'short' });
 }
-const fmtMin = m => { m = Math.round(m); if (m < 60) return `${m} min`; const h = Math.floor(m/60), r = m%60; return r ? `${h} h ${String(r).padStart(2,'0')}` : `${h} h`; };
+const fmtMin = m => { m = Math.round(m); if (m < 60) return `${m}min`; const h = Math.floor(m/60), r = m%60; return `${h}h ${r}min`; };
 const fmtHours = m => { m = Math.max(1, Math.round(m)); const h = Math.floor(m/60), r = m%60; return h ? `${h}h ${r}min` : `${r}min`; };
 const clock = ms => { const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 2,'0') + ':' + String(x).padStart(2,'0'); };
 
@@ -330,6 +337,8 @@ function pace(bookId){
   const all = calc(S.sessions); if (all.n) return { ...all, src:'all' };
   return { n:0, pace:S.settings.fallbackPace || 40, src:'default' };
 }
+const paceShort = p => p.src === 'book' ? `Schnitt aus ${p.n} gemessenen Session${p.n > 1 ? 's' : ''}` : p.src === 'all' ? 'Schnitt aus all deinen Büchern' : 'Standardwert';
+const dateChipTxt = k => { if (k === today()) return 'Heute'; const y = new Date(Date.now() - 864e5); const yk = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`; return k === yk ? 'Gestern' : new Date(k + 'T12:00').toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' }); };
 const paceTxt = p => p.src === 'book' ? `Schnitt aus ${p.n} gemessenen Sitzung${p.n>1?'en':''} in diesem Buch` : p.src === 'all' ? `noch keine Messung in diesem Buch – Schnitt aus all deinen Büchern` : `noch keine Messung – Standardwert aus den Einstellungen`;
 const lastRead = b => Math.max(+new Date(b.added || 0), ...sessOf(b.id).map(s => +new Date(s.date)));
 function readingBooks(){
@@ -380,7 +389,7 @@ function coverHTML(b, w, h, tilt = 0){
 }
 function tabs(){
   const it = [['home','home','Heute'],['shelf','book','Regal'],['stats','chart','Statistik'],['quotes','quote','Zitate']];
-  return `<nav class="tabs" aria-label="Hauptnavigation">${it.map(([v,i,l]) => `<button data-act="tab" data-v="${v}" aria-label="${l}" ${view===v?'aria-current="page"':''}>${ic(i,21,1.9)}<span>${l}</span></button>`).join('')}</nav>`;
+  return `<nav class="tabs" aria-label="Hauptnavigation">${it.map(([v,i,l]) => `<button data-act="tab" data-v="${v}" aria-label="${l}" ${view===v?'aria-current="page"':''}>${ic(i,20,1.9)}<span>${l}</span></button>`).join('')}</nav>`;
 }
 let carId = null, carTop = null;
 function initCarousel(){
@@ -609,7 +618,7 @@ function stats(){
       ${ic('share',20)}
     </button>
     <div class="rel" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      ${tile(fmtMin(w.m), 'diese 7 Tage')}${tile(w.p + ' S.', 'Seiten, 7 Tage')}${tile(fmtMin(mo.m), 'letzte 30 Tage')}${tile(maxStreak + ' Tage', 'längste Serie')}
+      ${tile(fmtMin(w.m), 'diese 7 Tage')}${tile(w.p + ' Seiten', 'diese 7 Tage')}${tile(fmtMin(mo.m), 'letzte 30 Tage')}${tile(maxStreak + (maxStreak === 1 ? ' Tag' : ' Tage'), 'längste Serie')}
     </div>
     ${dayCard(tot)}
     <div class="card rel"><div class="d" style="font-size:19px;margin-bottom:12px">Dein Lesekalender</div><div class="heat" role="img" aria-label="Lesetage der letzten 16 Wochen">${cells.join('')}</div><div class="label" style="margin-top:10px">${done} ${done===1?'Buch':'Bücher'} ausgelesen</div></div>
@@ -674,11 +683,16 @@ function dayCard(tot){
     ${u.sel ? detail : `<div class="label" style="margin-top:12px;text-align:center">Tippe auf einen Tag für Details.</div>`}
   </div>`;
 }
+let qFilter = null;
 function quotes(){
-  const qs = [...S.quotes].sort((a,b) => new Date(b.date) - new Date(a.date));
+  const all = [...S.quotes].sort((a,b) => new Date(b.date) - new Date(a.date));
+  const qb = [...new Set(all.map(q => q.bookId).filter(id => book(id)))];
+  if (qFilter && !qb.includes(qFilter)) qFilter = null;
+  const qs = qFilter ? all.filter(q => q.bookId === qFilter) : all;
   return `${blob(180, -50, 260, .7)}
   <div class="stack">
     <div class="row rel" style="justify-content:space-between"><h1 class="d">Zitate</h1><button class="pill sm" data-act="newQuote">${ic('plus',18)} Zitat</button></div>
+    ${qb.length > 1 ? `<div class="qchips rel" role="group" aria-label="Zitate nach Buch filtern"><button class="pill sm ${qFilter ? 'sec' : ''}" data-act="qfilter" data-v="" aria-pressed="${!qFilter}">Alle</button>${qb.map(id => { const t = book(id).title; return `<button class="pill sm ${qFilter === id ? '' : 'sec'}" data-act="qfilter" data-v="${id}" aria-pressed="${qFilter === id}">${esc(t.length > 22 ? t.slice(0, 21) + '…' : t)}</button>`; }).join('')}</div>` : ''}
     ${!qs.length ? `<div class="card empty rel"><div class="d" style="font-size:22px">Sätze, die bleiben.</div><p class="mu">Halte Zitate fest und gestalte daraus Karten zum Teilen.</p><button class="pill" data-act="newQuote">${ic('quote',20)} Erstes Zitat</button></div>` : ''}
     ${qs.map(q => { const b = book(q.bookId); return `<button class="card rel" data-act="card" data-id="${q.id}" style="border:none;text-align:left;width:100%">
       <div class="d it" style="font-size:19px;line-height:1.4">„${esc(q.text)}“</div>
@@ -724,7 +738,7 @@ const SHEETS = {
           <div class="mu" style="font-size:15px">≈ <span id="tN">${tp - from}</span> Seiten ab Seite ${pl(b,from)} · ${Math.round(p.pace)} S./h</div>
         </div>
         <div class="label" style="text-align:center;margin-top:-6px">Geschätzte Seiten zählen für Fortschritt und Serie, nicht für dein Tempo.</div>
-        <label class="field" style="align-self:stretch"><span class="label">Tag</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}"></label>
+        <label class="datechip">${ic('calendar',18)}<span id="dateLbl">${dateChipTxt(sheet.date || today())}</span><span aria-hidden="true" style="opacity:.55">▾</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}" aria-label="Tag"></label>
         <button class="pill" data-act="saveLog" style="align-self:stretch;height:60px">${ic('check',20)} Eintragen</button>
         ${sheet.timer ? `<button class="link" data-act="resumeTimer" style="align-self:center;display:inline-flex;gap:6px;align-items:center">${ic('play',16)} Doch weiterlesen – Timer fortsetzen</button>` : ''}
         <button class="link" data-act="byTime" data-v="0">${fromTimer ? 'doch Seite selbst eintragen' : 'doch Seiten eintragen'}</button>
@@ -749,9 +763,9 @@ const SHEETS = {
            <div class="label" style="text-align:center;margin-top:-8px">selbst eingetragen – zählt für dein Tempo</div>
            <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`
         : `<button class="row" data-act="manual" data-v="1" aria-label="Geschätzte Zeit bearbeiten" style="gap:12px;padding:14px 18px 14px 22px;border-radius:28px;background:var(--soft);border:none;color:var(--ink)" title="${esc(paceTxt(p))}"><span style="color:var(--sage)">${ic('clock',22)}</span><span class="d" style="font-size:22px">etwa <span id="estMin">${fmtMin(est)}</span></span><span style="color:var(--mu);margin-left:2px">${ic('pencil',18)}</span></button>
-           <div class="label" style="text-align:center;margin-top:-8px">${Math.round(p.pace)} Seiten/h · ${paceTxt(p)}</div>
+           <div class="label" style="text-align:center;margin-top:-8px;white-space:nowrap">${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}</div>
            <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`}
-        <label class="field" style="align-self:stretch"><span class="label">Tag</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}"></label>
+        <label class="datechip">${ic('calendar',18)}<span id="dateLbl">${dateChipTxt(sheet.date || today())}</span><span aria-hidden="true" style="opacity:.55">▾</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}" aria-label="Tag"></label>
         ${b.pages ? `<label class="row" style="align-self:stretch;gap:10px;min-height:44px"><input type="checkbox" id="doneIn" style="width:22px;height:22px;accent-color:var(--ac)" ${sheet.to >= totP(b) ? 'checked' : ''}> <span>Buch ausgelesen</span></label>` : ''}
         <button class="pill" data-act="saveLog" style="align-self:stretch;height:60px">${ic('check',20)} Eintragen</button>
         ${sheet.timer ? `<button class="link" data-act="resumeTimer" style="align-self:center;display:inline-flex;gap:6px;align-items:center">${ic('play',16)} Doch weiterlesen – Timer fortsetzen</button>` : ''}
@@ -847,7 +861,7 @@ const SHEETS = {
       </div>
       <div class="row rel" style="gap:18px">${coverHTML(b, 100, 148, -3)}<div><div class="d" style="font-size:26px;line-height:1.1">${esc(b.title)}</div><div class="it mu">${esc(b.author||'')}</div>${b.status === 'done' ? `<div style="margin-top:8px">${starsHTML(b.rating || 0, 26, 'rateBook')}</div>` : ''}${b.status === 'abandoned' ? `<div class="label" style="margin-top:6px">abgebrochen</div>` : ''}${b.run && b.status !== 'done' ? `<div class="label" style="margin-top:6px">${b.run + 1}. Lesedurchgang</div>` : ''}${(b.reads || []).length && b.status === 'done' ? `<div class="label" style="margin-top:6px">${b.reads.length + 1}× gelesen</div>` : ''}<div class="label" style="margin-top:8px">${[b.publisher,b.year].filter(Boolean).map(esc).join(' · ')}</div></div></div>
       <div class="rel" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        ${[[`${pl(b,cp)}${b.pages && !(fr(b) && cp <= fr(b)) ? '/'+b.pages : ''}`, fr(b) && cp > 0 && cp <= fr(b) ? 'Seite (Vorwort)' : 'Seite'],[p.src==='book'?Math.round(p.pace):'–','Seiten/h'],[fmtMin(totMin),'gelesen']].map(([v,l]) => `<div class="card" style="padding:14px;text-align:center"><div class="d" style="font-size:20px">${v}</div><div class="label">${l}</div></div>`).join('')}
+        ${[[`${pl(b,cp)}${b.pages && !(fr(b) && cp <= fr(b)) ? '/'+b.pages : ''}`, fr(b) && cp > 0 && cp <= fr(b) ? 'Seite (Vorwort)' : 'Seite'],[p.src==='book'?Math.round(p.pace):'–','Seiten/Std.'],[fmtMin(totMin),'gelesen']].map(([v,l]) => `<div class="card" style="padding:14px;text-align:center"><div class="d" style="font-size:20px;white-space:nowrap">${v}</div><div class="label">${l}</div></div>`).join('')}
       </div>
       ${b.status === 'done' || b.status === 'abandoned' ? `<div class="stack rel" style="gap:6px">
         <button class="pill" data-act="reread" data-id="${b.id}">${ic('book',20)} ${sheet.confirmReread ? 'Wirklich neu starten? Nochmal tippen' : 'Nochmal lesen'}</button>
@@ -920,6 +934,7 @@ const SHEETS = {
     return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stT"><div class="grab"></div>
       <div class="stack" style="gap:16px">
         <h2 class="d" id="stT">Einstellungen</h2>
+        <div class="d sgh">Lesen</div>
         <div><div class="label" style="margin:0 0 6px 6px">Darstellung</div>
           <div class="seg" role="group" aria-label="Darstellung">
             <button data-act="theme" data-v="light" aria-pressed="${g.theme==='light'}">${ic('sun',18)} Hell</button>
@@ -927,12 +942,15 @@ const SHEETS = {
             <button data-act="theme" data-v="auto" aria-pressed="${g.theme==='auto'}">Auto</button>
           </div></div>
         <button class="field" data-act="goal" style="border:none;text-align:left;flex-direction:row;align-items:center;justify-content:space-between;min-height:56px"><span><span class="label">Tagesziel für die Serie</span><br><span class="d" style="font-size:18px">${g.goal} ${g.goalType==='min'?'Minuten':'Seiten'} pro Tag</span></span>${ic('pencil',18)}</button>
-        <label class="field"><span class="label">Tempo, solange noch nichts gemessen ist (Seiten/h)</span><input id="fbIn" type="number" inputmode="numeric" value="${g.fallbackPace}"></label>
-        ${dbxBlock()}
+        <label class="field"><span class="label">Lesetempo für neue Bücher (Seiten/Std.)</span><input id="fbIn" type="number" inputmode="numeric" value="${g.fallbackPace}"></label>
+        <div class="d sgh" style="margin-top:8px">Sicherung</div>
+        ${backupStatus()}
+        <button class="field" data-act="moreBackup" aria-expanded="${moreBk()}" style="border:none;flex-direction:row;align-items:center;justify-content:space-between;min-height:52px;text-align:left"><span class="d" style="font-size:17px">Mehr Sicherungs-Optionen</span><span style="display:inline-flex;transform:rotate(${moreBk() ? 90 : -90}deg);color:var(--mu)">${ic('back',18)}</span></button>
+        ${moreBk() ? `${dbxBlock()}
         ${S.settings.dbx?.on && !S.settings.drive?.on && !sheet.showDrive ? `<button class="link" data-act="showDrive" style="align-self:center;font-size:15px">Zusätzlich Google Drive nutzen</button>` : driveBlock()}
         <div><div class="label" style="margin:0 0 6px 6px">Sicherung als Datei – ${lastBackupTxt()}.</div>
           <div class="row" style="gap:10px"><button class="pill sec sm grow" data-act="export">${ic('download',18)} Exportieren</button><button class="pill sec sm grow" data-act="import">Importieren</button></div>
-          <div class="label" style="margin:8px 6px 0">Android: Sicherung in Google Drive oder „Dateien“ ablegen. iPhone: „In Dateien sichern“ → iCloud Drive. Importieren ersetzt die Daten auf diesem Gerät.</div></div>
+          <div class="label" style="margin:8px 6px 0">Android: Sicherung in Google Drive oder „Dateien“ ablegen. iPhone: „In Dateien sichern“ → iCloud Drive. Importieren ersetzt die Daten auf diesem Gerät.</div></div>` : ''}
         <a class="link" href="about.html" style="align-self:center;display:inline-flex;align-items:center">Über die App</a>
         <button class="pill" data-act="close">${ic('check',20)} Fertig</button>
       </div></div>`;
@@ -1439,6 +1457,15 @@ function driveBlock(){
     : `<div class="row" style="gap:8px;margin-top:12px"><button class="pill sec sm grow" data-act="driveNow">Jetzt sichern</button><button class="pill sec sm grow" data-act="driveRestore">${sheet.confirmRestore ? 'Ersetzt alles – nochmal tippen' : 'Wiederherstellen'}</button></div>`}
     <div class="row" style="gap:14px;justify-content:center;margin-top:8px"><button class="link" data-act="driveId" style="font-size:14px">Client-ID ändern</button><button class="link" data-act="driveOff" style="font-size:14px">Trennen</button></div></div></div>`;
 }
+const moreBk = () => !!(sheet && (sheet.moreBackup || sheet.dbxFound || sheet.driveFound || sheet.confirmDbx || sheet.confirmRestore || S.settings.drive?.editId));
+function backupStatus(){
+  const d = S.settings.dbx || {}, g = S.settings.drive || {}, fmt = t => new Date(t).toLocaleString('de-DE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  let t, sub, ok = true;
+  if (d.on && dbxTok()){ t = 'In Dropbox gesichert'; sub = d.err && d.detail ? d.detail : d.last ? 'zuletzt ' + fmt(d.last) + ' · nach jedem Eintrag' : 'noch keine Sicherung'; ok = !d.err; }
+  else if (g.on && S.settings.gClientId){ t = 'In Google Drive gesichert'; sub = g.err && g.detail ? g.detail : g.last ? 'zuletzt ' + fmt(g.last) + ' · nach jedem Eintrag' : 'noch keine Sicherung'; ok = !g.err; }
+  else { t = 'Keine automatische Sicherung'; sub = lastBackupTxt(); ok = false; }
+  return `<div class="field" style="flex-direction:row;align-items:center;gap:12px;min-height:60px;background:${ok ? 'var(--soft)' : 'var(--card)'}"><span style="color:${ok ? 'var(--sage)' : 'var(--ac)'}">${ic('cloud',22)}</span><span style="flex:1"><span class="d" style="font-size:17px;display:block">${t}</span><span class="label">${esc(sub)}</span></span></div>`;
+}
 const BACKUP_DAYS = 30;
 function backupDue(){
   const st = S.settings; if (S.sessions.length < 5) return false;
@@ -1601,90 +1628,59 @@ function confetti(cv, lv){
 }
 
 
-/* ---------------- Konzentrationsklänge (Web Audio, live erzeugt, nahtloser Loop) ---------------- */
-const SOUNDS = [ ['none','Kein Klang','mute'], ['fire','Lagerfeuer','fire'], ['rain','Nieselregen','rain'], ['noise','White Noise','wave'] ];
-const soundOf = k => SOUNDS.some(x => x[0] === k) ? k : 'none';
-const AMB = { ctx:null, master:null, type:'none', stopFns:[], tick:null, timer:null, bufs:{} };
-const rnd = (a, b) => a + Math.random() * (b - a);
+/* ---------------- Konzentrationsklänge (Audiodateien, nahtlos geloopt) ---------------- */
+const SOUNDS = [ ['none','Kein Klang','mute'], ['rain','Regen','rain'], ['fire','Lagerfeuer','fire'], ['birds','Vögel','bird'], ['clock','Uhr','clock'], ['brown','Brown Noise','wave'] ];
+const soundOf = k => { if (k === 'noise') k = 'brown'; return SOUNDS.some(x => x[0] === k) ? k : 'none'; };
+const AMB = { ctx:null, master:null, type:'none', bus:null, src:null, bufs:{}, loading:{}, want:'none' };
 function ambCtx(){
   if (!AMB.ctx){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AMB.ctx = new C(); AMB.master = AMB.ctx.createGain(); AMB.master.gain.value = 0; AMB.master.connect(AMB.ctx.destination); }
   return AMB.ctx;
 }
-function noiseBuf(ctx, kind, secs = 9){
-  const key = kind + ctx.sampleRate; if (ctx === AMB.ctx && AMB.bufs[key]) return AMB.bufs[key];
-  const sr = ctx.sampleRate, N = Math.floor(sr * secs), F = Math.floor(sr * .5), buf = ctx.createBuffer(2, N, sr);
-  for (let ch = 0; ch < 2; ch++){
-    const raw = new Float32Array(N + F); let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0, last = 0;
-    for (let i = 0; i < N + F; i++){
-      const w = Math.random() * 2 - 1;
-      if (kind === 'white') raw[i] = w * .5;
-      else if (kind === 'pink'){ b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759; b2=.969*b2+w*.153852; b3=.8665*b3+w*.3104856; b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898; raw[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11; b6=w*.115926; }
-      else { last = (last + .02 * w) / 1.02; raw[i] = last * 3.5; }
-    }
-    const d = buf.getChannelData(ch);
-    for (let i = 0; i < N; i++) d[i] = raw[i];
-    for (let i = 0; i < F; i++){ const k = i / F; d[i] = raw[i] * k + raw[N + i] * (1 - k); }   // Überblendung → nahtloser Loop
-  }
-  if (ctx === AMB.ctx) AMB.bufs[key] = buf; return buf;
-}
-function loopNoise(ctx, kind){ const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, kind); s.loop = true; s.loopStart = 0; s.start(0, rnd(0, 8)); return s; }
-function chain(ctx, ...nodes){ for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i+1]); return nodes[nodes.length - 1]; }
-const filt = (ctx, type, f, Q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = Q; return n; };
-const gainN = (ctx, v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-const panN = (ctx, v) => { if (!ctx.createStereoPanner) return gainN(ctx, 1); const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
-function burst(ctx, out, t, dur, type, f, Q, peak, pan){
-  const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, 'white');
-  const fl = filt(ctx, type, f, Q), g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(.004, dur/3)); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
-  chain(ctx, s, fl, g, panN(ctx, pan), out); s.start(t, rnd(0, 8), dur + .02);
-}
-const SOUND_BUILD = {
-  rain(ctx, out){
-    // leiser Nieselregen: sanftes Hintergrundrauschen + vereinzelte, weiche Tropfen
-    { const g = gainN(ctx, 2.2); g.connect(out); out = g; }   // Pegel an die anderen Klänge angleichen
-    chain(ctx, loopNoise(ctx, 'pink'), filt(ctx, 'highpass', 600), filt(ctx, 'lowpass', 3200), gainN(ctx, .16), out);
-    chain(ctx, loopNoise(ctx, 'brown'), filt(ctx, 'lowpass', 220), gainN(ctx, .1), out);
-    let next = ctx.currentTime;
-    return now => { while (next < now + .25){
-      const big = Math.random() < .08;
-      burst(ctx, out, next, big ? rnd(.02, .035) : rnd(.006, .014), 'bandpass', big ? rnd(1200, 2200) : rnd(2500, 5500), big ? 3 : 2.2, big ? rnd(.05, .09) : rnd(.015, .05), rnd(-.9, .9));
-      next += rnd(.04, .2);
-    } };
-  },
-  noise(ctx, out){
-    // warmes Rauschen: Rosa- und Braunrauschen, Höhen sanft abgesenkt – nicht scharf
-    chain(ctx, loopNoise(ctx, 'pink'), filt(ctx, 'lowpass', 2200, .5), (() => { const f = filt(ctx, 'highshelf', 1500); f.gain.value = -6; return f; })(), gainN(ctx, .38), out);
-    chain(ctx, loopNoise(ctx, 'brown'), filt(ctx, 'lowpass', 500), gainN(ctx, .28), out);
-    return () => {};
-  },
-  fire(ctx, out){
-    const roar = gainN(ctx, .42); chain(ctx, loopNoise(ctx, 'brown'), filt(ctx, 'lowpass', 340), roar, out);
-    chain(ctx, loopNoise(ctx, 'pink'), filt(ctx, 'bandpass', 2600, .6), gainN(ctx, .018), out);
-    let next = ctx.currentTime, swell = ctx.currentTime;
-    return now => {
-      if (swell < now + .3){ roar.gain.setTargetAtTime(rnd(.36, .5), swell, 1.1); swell += rnd(1.2, 2.5); }
-      while (next < now + .25){
-        const pop = Math.random() < .07;
-        burst(ctx, out, next, pop ? rnd(.012, .03) : rnd(.002, .008), pop ? 'bandpass' : 'highpass', pop ? rnd(500, 1200) : rnd(1500, 4000), pop ? 1.2 : .7, pop ? rnd(.35, .6) : rnd(.08, .35), rnd(-.5, .5));
-        next += Math.random() < .25 ? rnd(.01, .05) : rnd(.05, .35);   // gelegentliche Knister-Büschel
+// Datei laden und für den Loop vorbereiten: Stille an den Rändern weg, Ende weich in den Anfang überblenden
+function ambBuffer(type){
+  if (AMB.bufs[type]) return Promise.resolve(AMB.bufs[type]);
+  if (AMB.loading[type]) return AMB.loading[type];
+  const ctx = AMB.ctx;
+  return AMB.loading[type] = fetch(`sounds/${type}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)))
+    .then(raw => {
+      const sr = raw.sampleRate, chs = raw.numberOfChannels, L = raw.length, th = type === 'clock' ? .00002 : .0008;
+      let a = 0, b = L - 1; const d0 = raw.getChannelData(0);
+      while (a < L / 4 && Math.abs(d0[a]) < th) a++;
+      while (b > L * .75 && Math.abs(d0[b]) < th) b--;
+      const n = b - a + 1, F = type === 'clock' ? 0 : Math.min(Math.floor(sr * 1.5), Math.floor(n / 4)), N = n - F;   // Ticken nicht überblenden, sonst doppelte Schläge
+      const out = ctx.createBuffer(chs, N, sr);
+      for (let c = 0; c < chs; c++){
+        const src = raw.getChannelData(c), dst = out.getChannelData(c);
+        for (let k = 0; k < N; k++) dst[k] = src[a + k];
+        for (let k = 0; k < F; k++){ const x = k / F, g1 = Math.sin(x * Math.PI / 2), g2 = Math.cos(x * Math.PI / 2); dst[k] = src[a + k] * g1 + src[a + N + k] * g2; }
       }
-    };
-  }
-};
+      AMB.bufs[type] = out; delete AMB.loading[type]; return out;
+    }).catch(e => { delete AMB.loading[type]; throw e; });
+}
 function ambPlay(type){
+  type = soundOf(type);
   if (type === 'none') return ambStop();
   const ctx = ambCtx(); if (!ctx) return toast('Klänge werden von diesem Browser nicht unterstützt.');
   ctx.resume?.();
-  ambStop(true);
-  const bus = ctx.createGain(); bus.gain.value = 0; bus.connect(AMB.master);
-  AMB.tick = SOUND_BUILD[type](ctx, bus); AMB.type = type; AMB.bus = bus;
-  bus.gain.setTargetAtTime(1, ctx.currentTime, .6);
-  AMB.master.gain.setTargetAtTime(S.settings.soundVol ?? .6, ctx.currentTime, .3);
-  clearInterval(AMB.timer); AMB.timer = setInterval(() => AMB.tick && AMB.tick(ctx.currentTime), 60);
+  AMB.want = type;
+  ambBuffer(type).then(buf => {
+    if (AMB.want !== type) return;
+    ambStop(true);
+    const bus = ctx.createGain(); bus.gain.value = 0; bus.connect(AMB.master);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(bus);
+    src.start(0, Math.random() * buf.duration * .8);
+    AMB.src = src; AMB.bus = bus; AMB.type = type;
+    bus.gain.setTargetAtTime(1, ctx.currentTime, .6);
+    AMB.master.gain.setTargetAtTime(S.settings.soundVol ?? .6, ctx.currentTime, .3);
+    if (sheet?.type === 'timer') renderLayer();
+  }).catch(() => toast('Der Klang konnte nicht geladen werden – bist du online?'));
 }
 function ambStop(swap){
-  if (!AMB.ctx || !AMB.bus) { AMB.type = 'none'; return; }
-  const bus = AMB.bus, ctx = AMB.ctx; AMB.bus = null; AMB.tick = null; if (!swap) { clearInterval(AMB.timer); AMB.type = 'none'; }
-  bus.gain.setTargetAtTime(0, ctx.currentTime, .35); setTimeout(() => { try { bus.disconnect(); } catch(e){} }, 2200);
+  if (!swap) AMB.want = 'none';
+  if (!AMB.ctx || !AMB.bus) { if (!swap) AMB.type = 'none'; return; }
+  const bus = AMB.bus, src = AMB.src, ctx = AMB.ctx; AMB.bus = null; AMB.src = null; if (!swap) AMB.type = 'none';
+  bus.gain.setTargetAtTime(0, ctx.currentTime, .35); setTimeout(() => { try { src.stop(); bus.disconnect(); } catch(e){} }, 2200);
 }
 function ambPause(on){ if (!AMB.ctx) return; on ? AMB.ctx.suspend?.() : AMB.ctx.resume?.(); }
 function soundButton(){
@@ -2071,6 +2067,8 @@ const ACT = {
   goalSet: el => { S.settings.goal = +el.dataset.v; save(); renderLayer(); },
   settings: () => { open('settings'); if (S.settings.gClientId) loadGsi().catch(() => {}); },
   driveConnect: () => driveConnect(),
+  moreBackup: () => { sheet.moreBackup = !moreBk(); renderLayer(); },
+  qfilter: el => { qFilter = el.dataset.v || null; render(); },
   showDrive: () => { sheet.showDrive = true; renderLayer(); },
   dbxConnect: () => { dbxConnect().catch(e => toast('Dropbox-Anmeldung konnte nicht starten.')); },
   dbxNow: () => dbxSync(true),
@@ -2143,6 +2141,8 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!sheet) render(); } });
 
+document.addEventListener('change', e => { if (e.target.id === 'dateIn' && sheet){ sheet.date = e.target.value; const l = $('#dateLbl'); if (l) l.textContent = dateChipTxt(e.target.value || today()); } });
+document.addEventListener('click', e => { if (e.target.id === 'dateIn') try { e.target.showPicker(); } catch(_){} });
 (async function init(){
   S = await loadState();
   applyTheme(); render();
