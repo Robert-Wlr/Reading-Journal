@@ -38,6 +38,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:20p
 .pill.sec{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .blob{position:absolute;pointer-events:none;z-index:0}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 70px;position:relative}
+.heroic{width:92px;height:92px;border-radius:22px;display:block;margin:0 0 26px;box-shadow:0 10px 26px rgba(42,35,28,.22)}
 .hero h1{font-size:clamp(52px,8vw,96px);font-weight:450;line-height:1;margin:0;letter-spacing:-.01em}
 .hero .tag{font-style:italic;font-size:clamp(22px,3vw,30px);color:var(--mu);margin:14px 0 28px;line-height:1.3}
 .ctas{display:flex;flex-wrap:wrap;gap:12px}
@@ -96,6 +97,7 @@ footer{padding:40px 0 60px;color:var(--mu);font-size:16px;text-align:center}
 
   <div class="hero" id="top">
     <div style="position:relative;z-index:1">
+      <img class="heroic" src="icon-512.png" alt="Reading-Journal-Logo">
       <h1 class="d">Reading Journal</h1>
       <p class="tag"><span lang="de">Lesen, tracken, dranbleiben.<br>Sieh, wie lange du für dein Buch noch brauchen wirst, und halte deine Lesestreaks fest.</span><span lang="en">Read, track, keep going.<br>See how long you’ll still need for your book and keep your reading streak alive.</span></p>
       <div class="ctas">
@@ -186,7 +188,7 @@ footer{padding:40px 0 60px;color:var(--mu);font-size:16px;text-align:center}
       <div><div class="ic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></div>
         <h3 class="d"><span lang="de">Bücher per Scan</span><span lang="en">Scan your books</span></h3><p><span lang="de">Strichcode scannen, ISBN tippen oder nach dem Buch suchen – Titel, Autor und Cover kommen automatisch.</span><span lang="en">Scan the barcode, type the ISBN or search for the book – title, author and cover are filled in for you.</span></p></div>
       <div><div class="ic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></div>
-        <h3 class="d"><span lang="de">Sicherung</span><span lang="en">Backups</span></h3><p><span lang="de">Mit einem Tipp nach Google Drive oder iCloud sichern – die App erinnert dich freundlich daran.</span><span lang="en">Back up to Google Drive or iCloud with one tap – the app gently reminds you.</span></p></div>
+        <h3 class="d"><span lang="de">Sicherung</span><span lang="en">Backups</span></h3><p><span lang="de">Verbinde Dropbox oder Google Drive, und jeder Eintrag landet automatisch in deiner Cloud. Lieber als Datei? Geht weiterhin mit einem Tipp.</span><span lang="en">Connect Dropbox or Google Drive and every entry is backed up to your cloud automatically. Prefer a file? Still one tap away.</span></p></div>
     </div>
   </div>
 

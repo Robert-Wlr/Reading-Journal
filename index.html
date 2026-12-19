@@ -928,7 +928,8 @@ const SHEETS = {
           </div></div>
         <button class="field" data-act="goal" style="border:none;text-align:left;flex-direction:row;align-items:center;justify-content:space-between;min-height:56px"><span><span class="label">Tagesziel für die Serie</span><br><span class="d" style="font-size:18px">${g.goal} ${g.goalType==='min'?'Minuten':'Seiten'} pro Tag</span></span>${ic('pencil',18)}</button>
         <label class="field"><span class="label">Tempo, solange noch nichts gemessen ist (Seiten/h)</span><input id="fbIn" type="number" inputmode="numeric" value="${g.fallbackPace}"></label>
-        ${driveBlock()}
+        ${dbxBlock()}
+        ${S.settings.dbx?.on && !S.settings.drive?.on && !sheet.showDrive ? `<button class="link" data-act="showDrive" style="align-self:center;font-size:15px">Zusätzlich Google Drive nutzen</button>` : driveBlock()}
         <div><div class="label" style="margin:0 0 6px 6px">Sicherung als Datei – ${lastBackupTxt()}.</div>
           <div class="row" style="gap:10px"><button class="pill sec sm grow" data-act="export">${ic('download',18)} Exportieren</button><button class="pill sec sm grow" data-act="import">Importieren</button></div>
           <div class="label" style="margin:8px 6px 0">Android: Sicherung in Google Drive oder „Dateien“ ablegen. iPhone: „In Dateien sichern“ → iCloud Drive. Importieren ersetzt die Daten auf diesem Gerät.</div></div>
@@ -1157,7 +1158,7 @@ function resizeImage(file, max = 600){
   return new Promise((res, rej) => { const img = new Image(); const url = URL.createObjectURL(file); img.onload = () => { const sc = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .82)); }; img.onerror = rej; img.src = url; });
 }
 $('#fileIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !sheet || sheet.type !== 'edit') return; readDraft(); try { sheet.draft.cover = await resizeImage(f); sheet.draft.coverData = ''; renderLayer(); } catch(_){ toast('Bild konnte nicht gelesen werden.'); } });
-$('#importIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.books)) throw 0; const n = d.books.length; const keep = { drive:S.settings.drive, gClientId:S.settings.gClientId }; S = normalize(Object.assign(freshState(), d)); Object.assign(S.settings, keep); await flush(); applyTheme(); close(); toast(`Sicherung geladen: ${n} Bücher.`); } catch(_){ toast('Diese Datei konnte nicht gelesen werden.'); } });
+$('#importIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.books)) throw 0; const n = d.books.length; const keep = { drive:S.settings.drive, gClientId:S.settings.gClientId, dbx:S.settings.dbx }; S = normalize(Object.assign(freshState(), d)); Object.assign(S.settings, keep); await flush(); applyTheme(); close(); toast(`Sicherung geladen: ${n} Bücher.`); } catch(_){ toast('Diese Datei konnte nicht gelesen werden.'); } });
 
 /* ---------------- quote card export ---------------- */
 function wrapLines(ctx, text, maxW){
@@ -1211,6 +1212,114 @@ async function exportBackup(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type:'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   done(); toast('Sicherung im Download-Ordner gespeichert.');
 }
+/* ---------------- Dropbox (App-Ordner, dauerhafte Anmeldung per PKCE) ---------------- */
+const DBX_KEY = 'jrzl100omuyo7nb', DBX_FILE = '/reading-journal.json', DBX_LS = 'readingjournal.dbx';
+const dbxRedirect = () => location.origin + location.pathname;
+const dbxTok = () => { try { return JSON.parse(localStorage.getItem(DBX_LS) || 'null'); } catch(e){ return null; } };
+const dbxSetTok = t => { try { t ? localStorage.setItem(DBX_LS, JSON.stringify(t)) : localStorage.removeItem(DBX_LS); } catch(e){} };
+let dbxBusy = false, dbxAgain = false;
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function dbxConnect(){
+  const v = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(12)));
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  try { localStorage.setItem(DBX_LS + '.pkce', JSON.stringify({ v, st, r:dbxRedirect() })); } catch(e){}
+  await flush();
+  location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id:DBX_KEY, response_type:'code', code_challenge:ch, code_challenge_method:'S256', redirect_uri:dbxRedirect(), token_access_type:'offline', state:st });
+}
+// Rückkehr von Dropbox: Code gegen dauerhafte Anmeldung tauschen
+async function dbxReturn(){
+  const q = new URLSearchParams(location.search); if (!q.has('code') && !q.has('error')) return;
+  let pk = null; try { pk = JSON.parse(localStorage.getItem(DBX_LS + '.pkce') || 'null'); localStorage.removeItem(DBX_LS + '.pkce'); } catch(e){}
+  history.replaceState(null, '', location.pathname);
+  if (!pk || q.get('state') !== pk.st){ if (q.has('code')) toast('Dropbox-Anmeldung abgelaufen – bitte nochmal verbinden.', 6000); return; }
+  if (q.has('error')){ toast('Dropbox-Verbindung abgebrochen.'); return; }
+  try {
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method:'POST', body:new URLSearchParams({ code:q.get('code'), grant_type:'authorization_code', code_verifier:pk.v, client_id:DBX_KEY, redirect_uri:pk.r }) });
+    const j = await r.json(); if (!r.ok || !j.refresh_token) throw new Error('dbx:' + r.status + ':' + (j.error_description || j.error || ''));
+    dbxSetTok({ refresh:j.refresh_token, access:j.access_token, exp:Date.now() + ((+j.expires_in || 14400) - 120) * 1000 });
+    const d = S.settings.dbx = S.settings.dbx || {}; d.on = true; d.err = ''; d.detail = ''; save();
+    const f = await dbxMeta();
+    open('settings');
+    if (f){ sheet.dbxFound = f; renderLayer(); toast('Dropbox verbunden – dort liegt schon eine Sicherung.', 4000); }
+    else { await dbxUpload(); toast('Dropbox verbunden – erste Sicherung liegt dort.', 4000); }
+  } catch(e){ dbxFail(e); toast('Dropbox-Verbindung hat nicht geklappt: ' + dbxErrText(e), 9000); }
+}
+async function dbxAccess(){
+  const t = dbxTok(); if (!t?.refresh) throw new Error('dbx:auth');
+  if (t.access && Date.now() < t.exp) return t.access;
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method:'POST', body:new URLSearchParams({ grant_type:'refresh_token', refresh_token:t.refresh, client_id:DBX_KEY }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){ if (r.status === 400 || r.status === 401) { dbxSetTok(null); throw new Error('dbx:auth'); } throw new Error('dbx:' + r.status); }
+  t.access = j.access_token; t.exp = Date.now() + ((+j.expires_in || 14400) - 120) * 1000; dbxSetTok(t); return t.access;
+}
+async function dbxMeta(){
+  const r = await fetch('https://api.dropboxapi.com/2/files/get_metadata', { method:'POST', headers:{ Authorization:'Bearer ' + await dbxAccess(), 'Content-Type':'application/json' }, body:JSON.stringify({ path:DBX_FILE }) });
+  if (r.status === 409) return null; if (!r.ok) throw new Error('dbx:' + r.status);
+  return r.json();
+}
+async function dbxUpload(){
+  const d = S.settings.dbx = S.settings.dbx || {}, now = new Date().toISOString();
+  const prev = [d.last, S.settings.lastBackup]; d.last = now; S.settings.lastBackup = now; S.settings.backupSnooze = null;
+  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method:'POST', headers:{ Authorization:'Bearer ' + await dbxAccess(), 'Content-Type':'application/octet-stream', 'Dropbox-API-Arg':JSON.stringify({ path:DBX_FILE, mode:'overwrite', mute:true }) }, body:new Blob([JSON.stringify(S)]) });
+  if (!r.ok){ [d.last, S.settings.lastBackup] = prev; throw new Error('dbx:' + r.status); }
+  d.err = ''; d.detail = ''; save();
+  if (sheet?.type === 'settings') renderLayer(); render();
+}
+function dbxErrText(e){
+  const m = String(e?.message || e || '');
+  if (/dbx:auth/.test(m)) return 'Die Anmeldung gilt nicht mehr – bitte in den Einstellungen neu verbinden.';
+  if (/invalid_redirect|redirect_uri/i.test(m)) return 'Dropbox kennt diese Adresse nicht – Redirect-URI in der Dropbox App Console prüfen.';
+  if (/dbx:401/.test(m)) return 'Dropbox hat die Anmeldung abgelehnt.';
+  if (/dbx:403|scope/i.test(m)) return 'Fehlende Rechte – in der App Console unter Permissions files.content.write und files.content.read setzen.';
+  if (/dbx:(\d+)/.test(m)) return 'Dropbox antwortet mit Fehler ' + m.match(/dbx:(\d+)/)[1] + '.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Keine Verbindung zu Dropbox (Internet?).';
+  return 'Fehler: ' + m.slice(0, 120);
+}
+function dbxFail(e){
+  const d = S.settings.dbx = S.settings.dbx || {};
+  d.err = navigator.onLine === false ? 'offline' : /dbx:auth/.test(e?.message || '') ? 'auth' : 'fehlgeschlagen';
+  d.detail = dbxErrText(e); if (d.err === 'auth') d.on = false; save();
+  if (sheet?.type === 'settings') renderLayer();
+}
+function dbxSync(manual){
+  const d = S.settings.dbx; if (!d?.on || PREVIEW_MODE) return;
+  if (dbxBusy){ dbxAgain = true; return; }
+  if (navigator.onLine === false){ d.err = 'offline'; save(); return; }
+  dbxBusy = true;
+  setTimeout(() => dbxUpload().then(() => { if (manual) toast('In Dropbox gesichert.'); })
+    .catch(e => { dbxFail(e); toast('Dropbox-Sicherung hat nicht geklappt – ' + dbxErrText(e), 7000); })
+    .finally(() => { dbxBusy = false; if (dbxAgain){ dbxAgain = false; dbxSync(); } }), manual ? 0 : 700);
+}
+async function dbxRestore(){
+  try {
+    const r = await fetch('https://content.dropboxapi.com/2/files/download', { method:'POST', headers:{ Authorization:'Bearer ' + await dbxAccess(), 'Dropbox-API-Arg':JSON.stringify({ path:DBX_FILE }) } });
+    if (r.status === 409) return toast('In Dropbox liegt noch keine Sicherung.');
+    if (!r.ok) throw new Error('dbx:' + r.status);
+    const data = JSON.parse(await r.text()); if (!Array.isArray(data.books)) throw new Error('format');
+    const keep = { dbx:{ ...(S.settings.dbx || {}), on:true }, drive:S.settings.drive, gClientId:S.settings.gClientId };
+    S = normalize(Object.assign(freshState(), data)); Object.assign(S.settings, keep); await flush(); applyTheme(); sheet = null; renderLayer(); render();
+    toast(`Aus Dropbox wiederhergestellt: ${S.books.length} Bücher.`);
+  } catch(e){ dbxFail(e); toast('Wiederherstellen hat nicht geklappt: ' + dbxErrText(e), 7000); }
+}
+function dbxBlock(){
+  const d = S.settings.dbx || {}, fmt = t => new Date(t).toLocaleString('de-DE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  const head = `<div class="label" style="margin:0 0 6px 6px">Dropbox – automatische Sicherung nach jedem Eintrag</div>`;
+  if (PREVIEW_MODE) return `<div>${head}<div class="field" style="color:var(--mu)">In der Vorschau nicht verfügbar – erst in der installierten App.</div></div>`;
+  if (!d.on || !dbxTok()){
+    return `<div>${head}<div class="card" style="padding:14px;box-shadow:none;background:var(--soft)">
+      <div class="label" style="margin:0 2px 10px">Einmal anmelden, danach sichert die App still im Hintergrund – nur in ihren eigenen Dropbox-Ordner.</div>
+      <button class="pill sm" data-act="dbxConnect" style="width:100%">${ic('cloud',18)} Mit Dropbox verbinden</button>
+      ${d.detail ? `<div class="label" style="margin:10px 4px 0;color:var(--ac)">${esc(d.detail)}</div>` : ''}</div></div>`;
+  }
+  const st = d.err === 'offline' ? 'Offline – wird beim nächsten Eintrag nachgeholt' : d.err && d.detail ? d.detail : '';
+  return `<div>${head}<div class="card" style="padding:14px;box-shadow:none;background:var(--soft)">
+    <div class="row" style="gap:10px;align-items:flex-start"><span style="color:var(--sage)">${ic('cloud',22)}</span><span style="flex:1"><span class="d" style="font-size:17px;display:block">Dropbox verbunden</span><span class="label">${d.last ? 'Zuletzt gesichert: ' + fmt(d.last) : 'Noch nicht gesichert'}${st ? ' · ' + esc(st) : ''}</span></span></div>
+    ${sheet.dbxFound ? `<div class="label" style="margin:10px 2px 6px">In Dropbox liegt schon eine Sicherung vom ${fmt(sheet.dbxFound.server_modified)}. Was möchtest du?</div>
+      <div class="row" style="gap:8px"><button class="pill sm grow" data-act="dbxRestore">${sheet.confirmDbx ? 'Sicher? Nochmal tippen' : 'Aus Dropbox laden'}</button><button class="pill sec sm grow" data-act="dbxKeep">Dieses Gerät sichern</button></div>`
+    : `<div class="row" style="gap:8px;margin-top:12px"><button class="pill sec sm grow" data-act="dbxNow">Jetzt sichern</button><button class="pill sec sm grow" data-act="dbxRestore">${sheet.confirmDbx ? 'Ersetzt alles – nochmal tippen' : 'Wiederherstellen'}</button></div>`}
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="link" data-act="dbxOff" style="font-size:14px">Trennen</button></div></div></div>`;
+}
+
 /* ---------------- Google Drive (versteckter App-Ordner) ---------------- */
 const DRIVE_FILE = 'reading-journal.json', DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 let gTok = null, gExp = 0, gClient = null, gClientFor = '', gPending = null, gBusy = false, gLoading = null;
@@ -1279,6 +1388,7 @@ function driveFail(e){
   if (sheet?.type === 'settings') renderLayer();
 }
 // nach einem Eintrag: Anmeldung (falls nötig) sofort im Tipp holen, Hochladen kurz danach
+function cloudAfterEntry(){ dbxSync(); driveAfterEntry(); }
 function driveAfterEntry(){
   const d = S.settings.drive; if (!d?.on || !S.settings.gClientId || PREVIEW_MODE) return;
   if (navigator.onLine === false){ d.err = 'offline'; return; }
@@ -1306,7 +1416,7 @@ function driveRestore(){
     const f = await driveFind(); if (!f) return toast('In Drive liegt noch keine Sicherung.');
     const r = await gApi(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`); if (!r.ok) throw new Error('download');
     const d = await r.json(); if (!Array.isArray(d.books)) throw new Error('format');
-    const keep = { drive:{ ...(S.settings.drive || {}), fileId:f.id, on:true }, gClientId:S.settings.gClientId };
+    const keep = { drive:{ ...(S.settings.drive || {}), fileId:f.id, on:true }, gClientId:S.settings.gClientId, dbx:S.settings.dbx };
     S = normalize(Object.assign(freshState(), d)); Object.assign(S.settings, keep); await flush(); applyTheme(); sheet = null; renderLayer(); render();
     toast(`Aus Drive wiederhergestellt: ${S.books.length} Bücher.`);
   }).catch(e => { driveFail(e); toast('Wiederherstellen hat nicht geklappt.'); });
@@ -1318,7 +1428,7 @@ function driveBlock(){
   if (!d.on || !g.gClientId || d.editId){
     return `<div>${head}<div class="card" style="padding:14px;box-shadow:none;background:var(--soft)">
       <label class="field" style="background:var(--card)"><span class="label">Client-ID (einmalig aus der Google Cloud Console)</span><input id="gIdIn" type="text" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="${esc(g.gClientId || '')}" style="font-size:14px"></label>
-      <button class="pill sm" data-act="driveConnect" style="margin-top:10px;width:100%">${ic('cloud',18)} Mit Google Drive verbinden</button>
+      <button class="pill sec sm" data-act="driveConnect" style="margin-top:10px;width:100%">${ic('cloud',18)} Mit Google Drive verbinden</button>
       ${d.detail ? `<div class="label" style="margin:10px 4px 0;color:var(--ac)">${esc(d.detail)}</div>` : ''}</div></div>`;
   }
   const st = d.err && d.detail && d.err !== 'offline' ? d.detail : d.err === 'offline' ? 'Offline – wird beim nächsten Eintrag nachgeholt' : d.err === 'Anmeldung nötig' ? 'Anmeldung abgelaufen – tippe auf „Jetzt sichern“' : d.err === 'fehlgeschlagen' ? 'Letzter Versuch fehlgeschlagen' : '';
@@ -1351,7 +1461,7 @@ function saveByTime(){
   S.sessions.push({ id:uid(), bookId:b.id, date, from, to, min:Math.round(min*10)/10, est:'pages', run:b.run || 0 }); claim(b);
   if (b.status === 'want') b.status = 'reading';
   if (sheet.timer) { S.timer = null; ambStop(); sheet.back = null; }
-  save(); close(); driveAfterEntry();
+  save(); close(); cloudAfterEntry();
   celebrate({ pages: to - from, min, est:'pages', wasMet, bookDone:false, title: b.title, bookId: b.id, toPage: to });
 }
 
@@ -1949,18 +2059,24 @@ const ACT = {
     S.sessions.push({ id:uid(), bookId:b.id, date, from, to, min:Math.round(min*10)/10, est, run:b.run || 0 }); claim(b);
     const done = $('#doneIn'); if (done && done.checked){ b.status = 'done'; b.finished = date; } else if (b.status === 'want') b.status = 'reading';
     if (sheet.timer) { S.timer = null; ambStop(); sheet.back = null; }
-    save(); close(); driveAfterEntry();
+    save(); close(); cloudAfterEntry();
     if (bookDone) finishSplash(b); else celebrate({ pages: to - from, min, est, wasMet, bookDone, title: b.title, bookId: b.id });
   },
   editSess: el => open('editSess', { id:el.dataset.id }),
   saveSess: () => { const s = S.sessions.find(x => x.id === sheet.id), sb = book(s.bookId); const f = sb ? parsePg(sb, $('#f_from').value) : +$('#f_from').value, t = sb ? parsePg(sb, $('#f_to').value) : +$('#f_to').value, m = +$('#f_min').value, d = $('#f_date').value; if (!(t > f) || !(m > 0)) return toast('Bitte Seiten und Minuten prüfen.'); Object.assign(s, { from:f, to:t, min:m, est:$('#f_est').checked ? (s.est || true) : false }); if (d && d !== dkey(s.date)) s.date = new Date(d + 'T20:00:00').toISOString(); save(); close(); toast('Gespeichert.'); },
-  delSess: () => { if (!sheet.confirmDel){ sheet.confirmDel = true; return renderLayer(); } S.sessions = S.sessions.filter(s => s.id !== sheet.id); save(); close(); driveAfterEntry(); toast('Sitzung gelöscht.'); },
+  delSess: () => { if (!sheet.confirmDel){ sheet.confirmDel = true; return renderLayer(); } S.sessions = S.sessions.filter(s => s.id !== sheet.id); save(); close(); cloudAfterEntry(); toast('Sitzung gelöscht.'); },
   goal: () => open('goal'),
   goalType: el => { const g = S.settings; if (g.goalType === el.dataset.v) return; g.goalType = el.dataset.v; g.goal = g.goalType === 'min' ? 30 : 20; save(); renderLayer(); },
   goalStep: el => { const g = S.settings; g.goal = Math.max(1, g.goal + +el.dataset.d - (g.goal % 5 && +el.dataset.d > 0 ? g.goal % 5 : 0)); save(); renderLayer(); },
   goalSet: el => { S.settings.goal = +el.dataset.v; save(); renderLayer(); },
   settings: () => { open('settings'); if (S.settings.gClientId) loadGsi().catch(() => {}); },
   driveConnect: () => driveConnect(),
+  showDrive: () => { sheet.showDrive = true; renderLayer(); },
+  dbxConnect: () => { dbxConnect().catch(e => toast('Dropbox-Anmeldung konnte nicht starten.')); },
+  dbxNow: () => dbxSync(true),
+  dbxKeep: () => { sheet.dbxFound = null; dbxSync(true); },
+  dbxRestore: () => { if (!sheet.confirmDbx){ sheet.confirmDbx = true; return renderLayer(); } sheet.confirmDbx = false; dbxRestore(); },
+  dbxOff: () => { const d = S.settings.dbx || {}; d.on = false; d.err = ''; d.detail = ''; S.settings.dbx = d; const t = dbxTok(); dbxSetTok(null); if (t?.access) fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method:'POST', headers:{ Authorization:'Bearer ' + t.access } }).catch(() => {}); save(); renderLayer(); toast('Dropbox getrennt.'); },
   driveNow: () => driveSync(true),
   driveRestore: () => { if (!sheet.confirmRestore){ sheet.confirmRestore = true; return renderLayer(); } sheet.confirmRestore = false; driveRestore(); },
   driveKeep: () => { sheet.driveFound = null; driveSync(true); },
@@ -2033,6 +2149,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { if
   setTimeout(() => cacheAllCovers(), 3000);
   if (S.timer) open('timer');
   askPersist();
+  dbxReturn();
   if (S.settings.drive?.on && S.settings.gClientId) setTimeout(() => loadGsi().catch(() => {}), 1500);
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
