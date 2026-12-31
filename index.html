@@ -336,6 +336,8 @@ const pages = s => Math.max(0, s.to - s.from);
 function pace(bookId){
   const calc = list => { const m = list.filter(s => !s.est && s.min >= 5 && pages(s) > 0); const p = m.reduce((a,s)=>a+pages(s),0), t = m.reduce((a,s)=>a+s.min,0); return { n:m.length, pace: t ? p/t*60 : 0 }; };
   if (bookId){ const r = calc(sessOf(bookId)); if (r.n) return { ...r, src:'book' }; }
+  // Ohne eigene Messung gilt der eingestellte Standardwert – der Schnitt anderer Bücher (z. B. Graphic Novels) verzerrt sonst
+  if (bookId) return { n:0, pace:S.settings.fallbackPace || 40, src:'default' };
   const all = calc(S.sessions); if (all.n) return { ...all, src:'all' };
   return { n:0, pace:S.settings.fallbackPace || 40, src:'default' };
 }
