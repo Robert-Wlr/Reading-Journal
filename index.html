@@ -51,6 +51,8 @@ h2{margin:0;font-weight:450;font-size:25px;line-height:1.15}
 .pgrow .field{justify-content:space-between}
 .okest{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:1.5px solid var(--sage);background:transparent;color:var(--sage);font:inherit;font-size:15px;margin-top:-4px}
 .okest.on{background:var(--sage);color:var(--card)}
+.okest,.estrow{transition:background-color .2s,color .2s,box-shadow .2s}
+.estrow.ok{box-shadow:inset 0 0 0 2px var(--sage)}
 .car{display:flex;align-items:flex-start;gap:20px;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;scroll-snap-type:x mandatory;margin:-12px -20px -34px;padding:12px 20px 34px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .car::-webkit-scrollbar{display:none}
 .car>.card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
@@ -768,9 +770,9 @@ const SHEETS = {
              <button class="rb" data-act="manual" data-v="0" aria-label="Zurück zur Schätzung" style="width:40px;height:40px;background:transparent;color:var(--mu)">${ic('x',18)}</button></div>
            <div class="label" style="text-align:center;margin-top:-8px">selbst eingetragen – zählt für dein Tempo</div>
            <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`
-        : `<button class="row" data-act="manual" data-v="1" aria-label="Geschätzte Zeit bearbeiten" style="gap:12px;padding:14px 18px 14px 22px;border-radius:28px;background:var(--soft);border:none;color:var(--ink);${sheet.okEst ? 'box-shadow:inset 0 0 0 2px var(--sage)' : ''}" title="${esc(paceTxt(p))}"><span data-act="okEst" role="button" aria-label="Zeit als gemessen werten" style="color:var(--sage);display:inline-flex;padding:6px;margin:-6px">${ic(sheet.okEst ? 'check' : 'clock',22)}</span><span class="d" style="font-size:22px">${sheet.okEst ? '' : 'etwa '}<span id="estMin">${fmtMin(est)}</span></span><span style="color:var(--mu);margin-left:2px">${ic('pencil',18)}</span></button>
-           <div class="label" style="text-align:center;margin-top:-8px;white-space:nowrap">${sheet.okEst ? 'als gemessen gewertet – zählt für dein Tempo' : `${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}`}</div>
-           <button class="okest ${sheet.okEst ? 'on' : ''}" data-act="okEst" aria-pressed="${!!sheet.okEst}">${ic('check',16)} ${sheet.okEst ? 'Gemessen – rückgängig' : 'Stimmt genau so'}</button>
+        : `<button class="row estrow ${sheet.okEst ? 'ok' : ''}" id="estRow" data-act="manual" data-v="1" aria-label="Geschätzte Zeit bearbeiten" style="gap:12px;padding:14px 18px 14px 22px;border-radius:28px;background:var(--soft);border:none;color:var(--ink)" title="${esc(paceTxt(p))}"><span id="estIco" data-act="okEst" role="button" aria-label="Zeit als gemessen werten" style="color:var(--sage);display:inline-flex;padding:6px;margin:-6px">${ic(sheet.okEst ? 'check' : 'clock',22)}</span><span class="d" style="font-size:22px"><span id="estPre">${sheet.okEst ? '' : 'etwa '}</span><span id="estMin">${fmtMin(est)}</span></span><span style="color:var(--mu);margin-left:2px">${ic('pencil',18)}</span></button>
+           <div class="label" id="estCap" style="text-align:center;margin-top:-8px;white-space:nowrap">${sheet.okEst ? 'als gemessen gewertet – zählt für dein Tempo' : `${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}`}</div>
+           <button class="okest ${sheet.okEst ? 'on' : ''}" id="okBtn" data-act="okEst" aria-pressed="${!!sheet.okEst}">${ic('check',16)} <span>${sheet.okEst ? 'Gemessen – rückgängig' : 'Stimmt genau so'}</span></button>
            <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`}
         <label class="datechip">${ic('calendar',18)}<span id="dateLbl">${dateChipTxt(sheet.date || today())}</span><span aria-hidden="true" style="opacity:.55">▾</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}" aria-label="Tag"></label>
         ${b.pages ? `<label class="row" style="align-self:stretch;gap:10px;min-height:44px"><input type="checkbox" id="doneIn" style="width:22px;height:22px;accent-color:var(--ac)" ${sheet.to >= totP(b) ? 'checked' : ''}> <span>Buch ausgelesen</span></label>` : ''}
@@ -2089,7 +2091,15 @@ const ACT = {
   settings: () => { open('settings'); if (S.settings.gClientId) loadGsi().catch(() => {}); },
   driveConnect: () => driveConnect(),
   moreBackup: () => { sheet.moreBackup = !moreBk(); renderLayer(); },
-  okEst: () => { sheet.okEst = !sheet.okEst; sheet._focused = true; sheet.date = $('#dateIn')?.value || sheet.date; renderLayer(); },
+  // nur die betroffenen Teile ändern, kein Neuaufbau – sonst springt der Dialog
+  okEst: () => {
+    const on = sheet.okEst = !sheet.okEst, b = book(sheet.id), p = pace(b.id);
+    $('#estRow')?.classList.toggle('ok', on);
+    const ico = $('#estIco'); if (ico) ico.innerHTML = ic(on ? 'check' : 'clock', 22);
+    const pre = $('#estPre'); if (pre) pre.textContent = on ? '' : 'etwa ';
+    const cap = $('#estCap'); if (cap) cap.textContent = on ? 'als gemessen gewertet – zählt für dein Tempo' : `${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}`;
+    const btn = $('#okBtn'); if (btn){ btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.querySelector('span').textContent = on ? 'Gemessen – rückgängig' : 'Stimmt genau so'; }
+  },
   qfilter: el => { qFilter = el.dataset.v || null; render(); },
   showDrive: () => { sheet.showDrive = true; renderLayer(); },
   dbxConnect: () => { dbxConnect().catch(e => toast('Dropbox-Anmeldung konnte nicht starten.')); },
