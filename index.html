@@ -721,6 +721,22 @@ function syncToIn(){
   const em = $('#estMin'); if (em) em.textContent = fmtMin(n / pace(b.id).pace * 60);
   const dn = $('#doneIn'); if (dn && b.pages) dn.checked = sheet.to >= totP(b);
 }
+// Zeitbereich im Eintragen-Dialog – eigene Funktion, damit er sich ohne Neuaufbau des Dialogs tauschen lässt
+function logTimeHTML(){
+  const b = book(sheet.id), from = sheet.from ?? curPage(b), n = Math.max(0, sheet.to - from), p = pace(b.id), est = n / p.pace * 60;
+  const fromTimer = sheet.min != null && !sheet.manual;
+  return fromTimer ? `<div class="row" style="gap:12px;padding:14px 22px;border-radius:28px;background:var(--soft)"><span style="color:var(--sage)">${ic('clock',22)}</span><span class="d" style="font-size:22px">${fmtMin(sheet.min)} gemessen</span></div>`
+        : sheet.manual ? `<div class="row" style="gap:10px;padding:7px 10px 7px 22px;border-radius:28px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--sage)"><span style="color:var(--sage)">${ic('clock',22)}</span>
+             <label class="row" style="gap:6px"><span class="sr">Gelesene Minuten</span><input id="minIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${sheet.manMin ?? Math.round(est)}" data-endcursor data-autofocus style="width:${Math.max(2, String(sheet.manMin ?? Math.round(est)).length)}ch;min-width:2.2ch;border:none;background:transparent;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:22px;color:var(--ink);padding:0;text-align:right;outline:none"><span class="d" style="font-size:22px">min</span></label>
+             <button class="rb" data-act="manual" data-v="0" aria-label="Zurück zur Schätzung" style="width:40px;height:40px;background:transparent;color:var(--mu)">${ic('x',18)}</button></div>
+           <div class="label" style="text-align:center;margin-top:-8px">selbst eingetragen – zählt für dein Tempo</div>
+           <button class="okest" data-act="manual" data-v="0">${ic('clock',16)} <span>Zurück zur Schätzung</span></button>
+           <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`
+        : `<button class="row estrow ${sheet.okEst ? 'ok' : ''}" id="estRow" data-act="manual" data-v="1" aria-label="Geschätzte Zeit bearbeiten" style="gap:12px;padding:14px 18px 14px 22px;border-radius:28px;background:var(--soft);border:none;color:var(--ink)" title="${esc(paceTxt(p))}"><span id="estIco" data-act="okEst" role="button" aria-label="Zeit als gemessen werten" style="color:var(--sage);display:inline-flex;padding:6px;margin:-6px">${ic(sheet.okEst ? 'check' : 'clock',22)}</span><span class="d" style="font-size:22px"><span id="estPre">${sheet.okEst ? '' : 'etwa '}</span><span id="estMin">${fmtMin(est)}</span></span><span style="color:var(--mu);margin-left:2px">${ic('pencil',18)}</span></button>
+           <div class="label" id="estCap" style="text-align:center;margin-top:-8px;white-space:nowrap">${sheet.okEst ? 'als gemessen gewertet – zählt für dein Tempo' : `${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}`}</div>
+           <button class="okest ${sheet.okEst ? 'on' : ''}" id="okBtn" data-act="okEst" aria-pressed="${!!sheet.okEst}">${ic('check',16)} <span>${sheet.okEst ? 'Gemessen – rückgängig' : 'Stimmt genau so'}</span></button>
+           <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`;
+}
 const SHEETS = {
   log(){
     const b = book(sheet.id); const from = sheet.from ?? curPage(b);
@@ -764,16 +780,7 @@ const SHEETS = {
         </div>
         ${fr(b) && from < fr(b) ? `<div class="seg" role="group" aria-label="Seitenbereich" style="margin-top:-6px"><button data-act="zone" data-v="front" aria-pressed="${zoneOf(b)==='front'}" style="white-space:nowrap;padding:0 16px">Vorwort i–${roman(fr(b))}</button><button data-act="zone" data-v="main" aria-pressed="${zoneOf(b)==='main'}" style="white-space:nowrap;padding:0 16px">Haupttext</button></div>` : ''}
         <div class="it mu" style="margin-top:-8px"><span id="pgLbl" class="d" style="color:var(--ac);font-style:normal">${zoneOf(b)==='front' ? `Seite ${pl(b, sheet.to)} · ` : ''}</span>ab Seite ${pl(b,from)} · <span id="nPages">${n}</span> Seiten</div>
-        ${fromTimer ? `<div class="row" style="gap:12px;padding:14px 22px;border-radius:28px;background:var(--soft)"><span style="color:var(--sage)">${ic('clock',22)}</span><span class="d" style="font-size:22px">${fmtMin(sheet.min)} gemessen</span></div>`
-        : sheet.manual ? `<div class="row" style="gap:10px;padding:8px 10px 8px 22px;border-radius:28px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--sage)"><span style="color:var(--sage)">${ic('clock',22)}</span>
-             <label class="row" style="gap:6px"><span class="sr">Gelesene Minuten</span><input id="minIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${sheet.manMin ?? Math.round(est)}" data-endcursor data-autofocus style="width:${Math.max(2, String(sheet.manMin ?? Math.round(est)).length)}ch;min-width:2.2ch;border:none;background:transparent;font-family:var(--D);font-variation-settings:'SOFT' 100;font-size:22px;color:var(--ink);padding:0;text-align:right;outline:none"><span class="d" style="font-size:22px">min</span></label>
-             <button class="rb" data-act="manual" data-v="0" aria-label="Zurück zur Schätzung" style="width:40px;height:40px;background:transparent;color:var(--mu)">${ic('x',18)}</button></div>
-           <div class="label" style="text-align:center;margin-top:-8px">selbst eingetragen – zählt für dein Tempo</div>
-           <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`
-        : `<button class="row estrow ${sheet.okEst ? 'ok' : ''}" id="estRow" data-act="manual" data-v="1" aria-label="Geschätzte Zeit bearbeiten" style="gap:12px;padding:14px 18px 14px 22px;border-radius:28px;background:var(--soft);border:none;color:var(--ink)" title="${esc(paceTxt(p))}"><span id="estIco" data-act="okEst" role="button" aria-label="Zeit als gemessen werten" style="color:var(--sage);display:inline-flex;padding:6px;margin:-6px">${ic(sheet.okEst ? 'check' : 'clock',22)}</span><span class="d" style="font-size:22px"><span id="estPre">${sheet.okEst ? '' : 'etwa '}</span><span id="estMin">${fmtMin(est)}</span></span><span style="color:var(--mu);margin-left:2px">${ic('pencil',18)}</span></button>
-           <div class="label" id="estCap" style="text-align:center;margin-top:-8px;white-space:nowrap">${sheet.okEst ? 'als gemessen gewertet – zählt für dein Tempo' : `${Math.round(p.pace)} Seiten/Std. · ${paceShort(p)}`}</div>
-           <button class="okest ${sheet.okEst ? 'on' : ''}" id="okBtn" data-act="okEst" aria-pressed="${!!sheet.okEst}">${ic('check',16)} <span>${sheet.okEst ? 'Gemessen – rückgängig' : 'Stimmt genau so'}</span></button>
-           <button class="link" data-act="byTime" data-v="1">nur Zeit bekannt</button>`}
+        <div id="timeBox" style="display:contents">${logTimeHTML()}</div>
         <label class="datechip">${ic('calendar',18)}<span id="dateLbl">${dateChipTxt(sheet.date || today())}</span><span aria-hidden="true" style="opacity:.55">▾</span><input id="dateIn" type="date" value="${sheet.date || today()}" max="${today()}" aria-label="Tag"></label>
         ${b.pages ? `<label class="row" style="align-self:stretch;gap:10px;min-height:44px"><input type="checkbox" id="doneIn" style="width:22px;height:22px;accent-color:var(--ac)" ${sheet.to >= totP(b) ? 'checked' : ''}> <span>Buch ausgelesen</span></label>` : ''}
         <button class="pill" data-act="saveLog" style="align-self:stretch;height:60px">${ic('check',20)} Eintragen</button>
@@ -2055,7 +2062,14 @@ const ACT = {
   special: () => { readDraft(); const d = sheet.draft; sheet.special = !spOn(d); if (sheet.special && !(+d.front > 0)) d.front = ''; renderLayer(); },
   step: el => { const b = book(sheet.id), from = sheet.from ?? curPage(b); sheet.to = Math.max(from, (sheet.to || 0) + +el.dataset.d); if (b.pages) sheet.to = Math.min(totP(b), sheet.to); syncToIn(); },
   zone: el => { const b = book(sheet.id), f = fr(b), from = sheet.from ?? curPage(b); sheet.to = el.dataset.v === 'front' ? Math.max(from, Math.min(f, sheet.to)) : Math.max(sheet.to, f + 1); syncToIn(); },
-  manual: el => { const m = $('#minIn'); if (m) sheet.manMin = m.value; else if (el.dataset.v === '1') sheet.manMin = undefined; sheet._focused = false; sheet.date = $('#dateIn').value; sheet.manual = el.dataset.v === '1'; renderLayer(); },
+  // nur den Zeitbereich tauschen, kein Neuaufbau – sonst springt der Dialog
+  manual: el => {
+    const m = $('#minIn'); if (m) sheet.manMin = m.value; else if (el.dataset.v === '1') sheet.manMin = undefined;
+    sheet.manual = el.dataset.v === '1';
+    const box = $('#timeBox'); if (!box){ renderLayer(); return; }
+    box.innerHTML = logTimeHTML();
+    if (sheet.manual) $('#minIn')?.focus({ preventScroll:true });
+  },
   saveLog: () => {
     if (sheet.byTime) return saveByTime();
     const b = book(sheet.id), from = sheet.from ?? curPage(b), to = $('#toIn').value === '' ? NaN : sheet.to;
