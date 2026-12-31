@@ -2156,6 +2156,15 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!sheet) render(); } });
 
+// „Buch ausgelesen“ angehakt: Seite springt auf die letzte Seite, abgehakt wieder zurück
+document.addEventListener('change', e => {
+  if (e.target.id !== 'doneIn' || sheet?.type !== 'log' || !$('#toIn')) return;
+  const b = book(sheet.id); if (!b?.pages) return;
+  if (e.target.checked){ if (sheet.to < totP(b)){ sheet.prevTo = sheet.to; sheet.to = totP(b); } }
+  else if (sheet.prevTo != null){ sheet.to = sheet.prevTo; sheet.prevTo = null; }
+  else return;
+  syncToIn(); e.target.checked = sheet.to >= totP(b) || e.target.checked;
+});
 document.addEventListener('change', e => { if (e.target.id === 'dateIn' && sheet){ sheet.date = e.target.value; const l = $('#dateLbl'); if (l) l.textContent = dateChipTxt(e.target.value || today()); } });
 document.addEventListener('click', e => { if (e.target.id === 'dateIn') try { e.target.showPicker(); } catch(_){} });
 (async function init(){
